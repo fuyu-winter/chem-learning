@@ -629,7 +629,7 @@
                         <div>
                             <!-- 動画・埋め込み表示 -->
                             <div class="aspect-video w-full bg-slate-900 relative">
-                                <iframe class="w-full h-full" src="${exp.videoUrl}" title="${exp.title}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                                ${exp.videoUrl && exp.videoUrl.trim() !== '' ? `<iframe class="w-full h-full" src="${exp.videoUrl}" title="${exp.title}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>` : `<div class="w-full h-full flex flex-col items-center justify-center text-slate-300"><i class="fa-solid fa-clapperboard text-2xl mb-2"></i><p class="text-sm font-bold">動画準備中</p></div>`}
                             </div>
 
                             <div class="p-5">
@@ -1027,7 +1027,7 @@
                 icon: 'fa-atom',
                 color: 'sky',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', 
+                videoUrl: '', 
                 keyPoints: [
                     '<strong>原子の構造:</strong> 陽子（$+$）、中性子（電荷なし）、電子（$-$）で構成される。質量数は「陽子数 $+$ 中性子数」。',
                     '<strong>周期表:</strong> 縦の列を「族」（同族元素は性質が類似）、横の行を「周期」と呼ぶ。',
@@ -1055,7 +1055,7 @@
                 icon: 'fa-calculator',
                 color: 'blue',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>$1\\text{ mol}$ の定義:</strong> $6.02 \\times 10^{23}\\text{ 個}$ の粒子の集まり（アボガドロ定数 $N_A$）。',
                     '<strong>モル質量:</strong> 物質 $1\\text{ mol}$ あたりの質量 [$\\text{g/mol}$]（原子量・分子量・式量に $\\text{g}$ をつけたもの）。',
@@ -1082,7 +1082,7 @@
                 icon: 'fa-flask text-emerald-500',
                 color: 'emerald',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>酸・塩基の定義（アレニウス）:</strong> 酸は $\\ce{H+}$ を生じる物質、塩基は $\\ce{OH-}$ を生じる物質。',
                     '<strong>$\\text{pH}$（水素イオン濃度指数）:</strong> $[\\ce{H+}] = 1.0 \\times 10^{-7}\\text{ mol/L}$ のとき $\\text{pH} = 7$（中性）。$\\text{pH} < 7$ で酸性、$\\text{pH} > 7$ で塩基性。',
@@ -1108,7 +1108,7 @@
                 icon: 'fa-bolt text-amber-500',
                 color: 'amber',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>酸化数の法則:</strong> 単体の酸化数は $0$。化合物中の $\\ce{H}$ は $+1$, $\\ce{O}$ は $-2$ が基本。',
                     '<strong>イオン化傾向:</strong> $\\ce{K} > \\ce{Ca} > \\ce{Na} > \\ce{Mg} > \\ce{Al} > \\ce{Zn} > \\ce{Fe} > \\ce{Ni} > \\ce{Sn} > \\ce{Pb} > (\\ce{H2}) > \\ce{Cu} > \\ce{Hg} > \\ce{Ag} > \\ce{Pt} > \\ce{Au}$（貸そうかな町...）',
@@ -1136,7 +1136,7 @@
                 icon: 'fa-gauge-high',
                 color: 'indigo',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>気体の状態方程式:</strong> $PV = nRT$ （$R = 8.31 \\times 10^3\\text{ Pa}\\cdot\\text{L}/(\\text{K}\\cdot\\text{mol})$）',
                     '<strong>ドルトンの分圧の法則:</strong> 全圧 $P = P_A + P_B$、分圧 $P_A = P \\times (\\text{モル分率})$',
@@ -1162,7 +1162,7 @@
                 icon: 'fa-fire-flame-curved',
                 color: 'rose',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>ヘスの法則:</strong> 反応熱は、反応の経路によらず、反応前後の物質の状態だけで決まる。',
                     '<strong>ルシャトリエの原理:</strong> 平衡状態にある系に変化を加えると、その変化を和らげる向きに平衡が移動する。',
@@ -1187,7 +1187,7 @@
                 icon: 'fa-cube text-teal-600',
                 color: 'teal',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>気体の発生法:</strong> 発生器具、乾燥剤（酸性・塩基性・中性）、集気法（水上・向上・下方置換）をセットで覚える。',
                     '<strong>沈殿反応:</strong> $\\ce{Ag+}$（$\\ce{Cl-}$ で白色）、$\\ce{Ba^{2+}}$（$\\ce{SO4^{2-}}$ で白色）、$\\ce{Cu^{2+}}$（$\\ce{S^{2-}}$ で黒色）などを徹底網羅。',
@@ -1212,7 +1212,7 @@
                 icon: 'fa-dna text-purple-600',
                 color: 'purple',
                 hidden: true,
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 keyPoints: [
                     '<strong>官能基:</strong> $-\\ce{OH}$（ヒドロキシ基）、$-\\ce{CHO}$（ホルミル基/銀鏡反応を示す）、$-\\ce{COOH}$（カルボキシ基）、$-\\ce{COO}-$（エステル結合）。',
                     '<strong>構造異性体・シス/トランス異性体・鏡像異性体:</strong> 不飽和度や不斉炭素原子の有無に着目する。',
@@ -1334,7 +1334,7 @@
                 category: '化学基礎',
                 title: '中和滴定と濃度決定',
                 description: 'ホールピペットやビュレットの共洗いの手順と、指示薬（フェノールフタレイン）の色の変化を観察して食酢中の酢酸濃度を求めます。',
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 safetyNote: '酸・塩基を扱うため保護メガネを着用すること。',
                 sheetName: '中和滴定_実験レポート用紙.pdf',
                 sheetUrl: '#',
@@ -1345,7 +1345,7 @@
                 category: '化学',
                 title: '銀鏡反応とフェーリング反応',
                 description: 'アルデヒドの還元性を確認する定性実験。試験管壁に美しい銀の鏡を析出させる条件や加熱時の注意点を学びます。',
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 safetyNote: 'アンモニア性硝酸銀水溶液は放置すると爆発性の錯塩を作るため即時廃棄すること。',
                 sheetName: '銀鏡反応_ワークシート.pdf',
                 sheetUrl: '#',
@@ -1356,7 +1356,7 @@
                 category: '化学',
                 title: '金属イオンの沈殿分離',
                 description: '陽イオン（Ag⁺, Cu²⁺, Fe³⁺, Al³⁺等）が含まれる混合水溶液から、分液操作と液性（酸性・塩基性）の調整によって系統分離します。',
-                videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+                videoUrl: '',
                 safetyNote: '硫化水素ガス（H₂S）を使用・発生させるため、ドラフト内で実験を行うこと。',
                 sheetName: '陽イオン系統分離_フローチャート演習.pdf',
                 sheetUrl: '#',

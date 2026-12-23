@@ -552,7 +552,7 @@
 
             let html = '';
             UNITS_DATA.filter(u => !u.hidden).forEach(unit => {
-                const visibleFiles = (unit.files || []).filter(f => !f.hidden && isPdfFile(f));
+                const visibleFiles = (unit.files || []).filter(f => !f.hidden && f.kind !== 'lesson' && isPdfFile(f));
                 visibleFiles.forEach(file => {
                     html += `
                         <div class="p-4 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/30 transition-all flex items-center justify-between group">
@@ -721,7 +721,7 @@
             advGrid.innerHTML = '';
 
             // 非公開(hidden: true)の単元を除外して表示
-            UNITS_DATA.filter(unit => !unit.hidden).forEach(unit => {
+            UNITS_DATA.filter(unit => !unit.hidden).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).forEach(unit => {
                 const cardHtml = createUnitCardHtml(unit);
                 if (unit.category === 'chem-basic') {
                     basicGrid.insertAdjacentHTML('beforeend', cardHtml);
@@ -810,18 +810,16 @@
                 </div>
             `).join('');
 
-            // ファイル一覧セット（非公開ファイルを除外）
+            // ファイル一覧セット（非公開ファイルを除外。授業プリントを先にまとめて表示）
             const filesContainer = document.getElementById('detailFiles');
             const visibleFiles = (unit.files || []).filter(file => !file.hidden);
-
-            if (visibleFiles.length > 0) {
-                filesContainer.innerHTML = visibleFiles.map(file => {
-                    const isPdf = isPdfFile(file);
-                    const iconClass = isPdf ? 'fa-file-pdf' : 'fa-clapperboard';
-                    const iconColorClass = isPdf ? 'bg-red-100 text-red-600' : 'bg-violet-100 text-violet-600';
-                    const actionIconClass = isPdf ? 'fa-download' : 'fa-arrow-up-right-from-square';
-                    const typeLabel = isPdf ? 'PDF' : (file.type || '教材');
-                    return `
+            const fileCardHtml = (file) => {
+                const isPdf = isPdfFile(file);
+                const iconClass = isPdf ? 'fa-file-pdf' : 'fa-clapperboard';
+                const iconColorClass = isPdf ? 'bg-red-100 text-red-600' : 'bg-violet-100 text-violet-600';
+                const actionIconClass = isPdf ? 'fa-download' : 'fa-arrow-up-right-from-square';
+                const typeLabel = file.kind === 'lesson' ? '授業プリント' : (isPdf ? 'PDF' : (file.type || '教材'));
+                return `
                     <a href="${file.url}" target="_blank" rel="noopener noreferrer"
                        class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-chem-500 hover:bg-chem-50/50 transition-all group">
                         <div class="flex items-center space-x-3 truncate mr-2">
@@ -836,7 +834,20 @@
                         <i class="fa-solid ${actionIconClass} text-slate-400 group-hover:text-chem-600 text-xs shrink-0"></i>
                     </a>
                 `;
-                }).join('');
+            };
+            if (visibleFiles.length > 0) {
+                const lessonFiles = visibleFiles.filter(f => f.kind === 'lesson');
+                const otherFiles = visibleFiles.filter(f => f.kind !== 'lesson');
+                let filesHtml = '';
+                if (lessonFiles.length > 0) {
+                    filesHtml += `<p class="text-xs font-bold text-slate-500 pt-1">授業プリント（${lessonFiles.length}件）</p>`;
+                    filesHtml += lessonFiles.map(fileCardHtml).join('');
+                }
+                if (otherFiles.length > 0) {
+                    if (lessonFiles.length > 0) filesHtml += `<p class="text-xs font-bold text-slate-500 pt-3">配布資料・演習</p>`;
+                    filesHtml += otherFiles.map(fileCardHtml).join('');
+                }
+                filesContainer.innerHTML = filesHtml;
             } else {
                 filesContainer.innerHTML = `<p class="text-xs text-slate-400">利用可能な配布資料はありません。</p>`;
             }
@@ -995,6 +1006,7 @@
             // ------------------ 【化学基礎】 ------------------
                {
                 id: 'basic-2',
+                order: 3,
                 category: 'chem-basic',
                 categoryName: '化学基礎',
                 title: '物質量、モル濃度',
@@ -1010,19 +1022,24 @@
                     '<strong>気体の体積:</strong> 標準状態（$0\\,^\\circ\\text{C}$, $1.013 \\times 10^5\\text{ Pa}$）で気体 $1\\text{ mol} = 22.4\\text{ L}$。'
                 ],
                 files: [
-                    { name: 'モル計算演習10回分！', url: 'https://fuyu-winter.github.io/chem-learning/practice/molpractice-10.pdf', type: 'pdf', hidden: false }
+                    { name: 'モル計算演習10回分！', url: 'https://fuyu-winter.github.io/chem-learning/practice/molpractice-10.pdf', type: 'pdf', hidden: false },
+                    { name: '02_モル計算攻略ワークシート.pdf', url: '#', type: 'pdf', hidden: true },
+                    { name: '02_濃度計算集中トレーニング.pdf', url: '#', type: 'pdf', hidden: true },
+                    { name: '02_化学反応式と計算_演習問題.pdf', url: '#', type: 'pdf', hidden: true }
                 ],
                 checklist: [
                     'g, L, 個数から mol への変換計算ができる',
                     'モル濃度 [mol/L] の定義と計算ができる',
+                    '化学反応式の係数比＝物質量比であることを理解している'
                 ]
             },
             {
                 id: 'basic-1',
+                order: 1,
                 category: 'chem-basic',
                 categoryName: '化学基礎',
                 title: '物質の構成',
-                subTitle: '原子の構造、元素と周期表、化学結合',
+                subTitle: '物質の分類、原子の構造、元素と周期表',
                 description: '物質の根幹である原子の構造（同位体、電子配置）や元素の周期律、イオン結合・共有結合・金属結合の仕組みを学びます。',
                 icon: 'fa-atom',
                 color: 'sky',
@@ -1045,35 +1062,32 @@
                 ]
             },
             {
-                // 表示中の「物質量、モル濃度」(id: 'basic-2') と重複しないよう、下書き側のIDを変更
-                id: 'basic-2-draft',
+                id: 'basic-bond',
+                order: 2,
                 category: 'chem-basic',
                 categoryName: '化学基礎',
-                title: '物質量と化学反応式',
-                subTitle: 'モル mole、濃度、化学反応の計算',
-                description: '化学計算の基礎となる「物質量（モル）」の概念と、アボガドロ定数、気体の体積（$22.4\\text{ L/mol}$）、質量・濃度の変換計算をマスターします。',
-                icon: 'fa-calculator',
-                color: 'blue',
+                title: '化学結合',
+                subTitle: 'イオン結合、共有結合、金属結合、結晶の分類',
+                description: 'イオンからなる物質の組成式、電子式と構造式、分子の形と極性、結晶の分類と性質を学びます。',
+                icon: 'fa-diagram-project',
+                color: 'violet',
                 hidden: true,
                 videoUrl: '',
                 keyPoints: [
-                    '<strong>$1\\text{ mol}$ の定義:</strong> $6.02 \\times 10^{23}\\text{ 個}$ の粒子の集まり（アボガドロ定数 $N_A$）。',
-                    '<strong>モル質量:</strong> 物質 $1\\text{ mol}$ あたりの質量 [$\\text{g/mol}$]（原子量・分子量・式量に $\\text{g}$ をつけたもの）。',
-                    '<strong>気体の体積:</strong> 標準状態（$0\\,^\\circ\\text{C}$, $1.013 \\times 10^5\\text{ Pa}$）で気体 $1\\text{ mol} = 22.4\\text{ L}$。'
+                    '<strong>イオン結合:</strong> 金属と非金属の間で電子が移動し、生じたイオン同士が静電気力で結びつく。',
+                    '<strong>共有結合:</strong> 非金属同士が電子対を共有する。電子式・構造式で表し、分子の形は電子対の反発で決まる。',
+                    '<strong>結晶の分類:</strong> イオン結晶・分子結晶・共有結合の結晶・金属結晶で、融点や電気伝導性が異なる。'
                 ],
-                files: [
-                    { name: '02_モル計算攻略ワークシート.pdf', url: '#', type: 'pdf', hidden: false },
-                    { name: '02_濃度計算集中トレーニング.pdf', url: '#', type: 'pdf', hidden: false },
-                    { name: '02_化学反応式と計算_演習問題.pdf', url: '#', type: 'pdf', hidden: false }
-                ],
+                files: [],
                 checklist: [
-                    'g, L, 個数から mol への変換計算ができる',
-                    'モル濃度 [mol/L] の定義と計算ができる',
-                    '化学反応式の係数比＝物質量比であることを理解している'
+                    '電子式と構造式を書くことができる',
+                    '分子の形と極性の有無を判断できる',
+                    '結晶の種類と性質を対応づけられる'
                 ]
             },
             {
                 id: 'basic-3',
+                order: 4,
                 category: 'chem-basic',
                 categoryName: '化学基礎',
                 title: '酸と塩基の反応',
@@ -1100,6 +1114,7 @@
             },
             {
                 id: 'basic-4',
+                order: 5,
                 category: 'chem-basic',
                 categoryName: '化学基礎',
                 title: '酸化還元反応',
@@ -1128,6 +1143,7 @@
             // ------------------ 【化学】 ------------------
             {
                 id: 'adv-1',
+                order: 1,
                 category: 'chem-advanced',
                 categoryName: '化学',
                 title: '物質の状態と平衡',
@@ -1154,6 +1170,7 @@
             },
             {
                 id: 'adv-2',
+                order: 2,
                 category: 'chem-advanced',
                 categoryName: '化学',
                 title: '物質の変化と平衡',
@@ -1179,6 +1196,7 @@
             },
             {
                 id: 'adv-3',
+                order: 3,
                 category: 'chem-advanced',
                 categoryName: '化学',
                 title: '無機物質',
@@ -1204,6 +1222,7 @@
             },
             {
                 id: 'adv-4',
+                order: 4,
                 category: 'chem-advanced',
                 categoryName: '化学',
                 title: '有機化合物',
@@ -1230,6 +1249,7 @@
             },
             {
                 id: 'adv-5',
+                order: 5,
                 category: 'chem-advanced',
                 categoryName: '化学',
                 title: '高分子化合物',
@@ -1256,6 +1276,116 @@
                 ]
             }
         ];
+
+        // 授業プリント（グレースケール分割版101件）。学校アカウントのDrive（biblos.ac.jp限定・閲覧のみ）に配置。
+        // 公開は単元の hidden で制御する（表示中は basic-2 と adv-5 のみ）。
+        const LESSON_PRINTS_DATA = [
+            { unit: "basic-1" , name: "No.1 物質の構成① （物質の分類、混合物の分離、元素の分析）", url: "https://drive.google.com/file/d/1yn2kr67rHJwyC-7EiaByOsPYD4Pm-o5g/view?usp=drivesdk" },
+            { unit: "basic-1" , name: "No.2 物質の構成② （熱運動、物質の三態）", url: "https://drive.google.com/file/d/1vbpM8pppR46N02HQaJzKu6uhGWwNSQ5X/view?usp=drivesdk" },
+            { unit: "basic-1" , name: "No.3 物質の構成③ （原子の構造、電子配置）", url: "https://drive.google.com/file/d/1bdmwxqvHg4ju9U9SlsWIFR7QBqWOurAl/view?usp=drivesdk" },
+            { unit: "basic-1" , name: "No.4 物質の構成粒子④ （周期表と元素の分類、イオンの成り立ち）", url: "https://drive.google.com/file/d/1debHxSAtgDT35f82oGyNqJUpot_V2TkN/view?usp=drivesdk" },
+            { unit: "basic-1" , name: "酸の電離 物質の構成粒子Ex1", url: "https://drive.google.com/file/d/1b3DcItdol_fXDIpQb7YPo-2Yu_k6NItp/view?usp=drivesdk" },
+            { unit: "basic-1" , name: "No.5 物質の構成粒子⑤ （イオン、イオン化エネルギー、電子親和力）", url: "https://drive.google.com/file/d/1q_6ezM6SiSZuD-D3CXiYpPbI0gEsPnNA/view?usp=drivesdk" },
+            { unit: "basic-bond" , name: "No.6 化学結合① （イオンからなる物質の組成式、イオン結晶）", url: "https://drive.google.com/file/d/17GmN8ACiFdY00FPtuxbBWZ9guCcC3IiK/view?usp=drivesdk" },
+            { unit: "basic-bond" , name: "No.7 化学結合② （共有結合、電子式、構造式）", url: "https://drive.google.com/file/d/1Rvvqtb0WvTo6jF1Mq_N0HAzm4ZoUbwo3/view?usp=drivesdk" },
+            { unit: "basic-bond" , name: "No.8 化学結合③ （分子の形、電気陰性度、結合の極性、分子の極性、分子間力）", url: "https://drive.google.com/file/d/1UyOaBWPaKr1GKhRxszFs4LQYIwTXfmQj/view?usp=drivesdk" },
+            { unit: "basic-bond" , name: "No.9 化学結合④ （化学結合の分類、結晶の分類、結晶の性質）", url: "https://drive.google.com/file/d/1NicXg1SXSHpMrL1bBlPy4_XaevNVaoE6/view?usp=drivesdk" },
+            { unit: "basic-bond" , name: "No.10 化学結合⑤ （結晶の分類）", url: "https://drive.google.com/file/d/11PAjnlj_4RkxmlOCsYawZzUI66ZeFxgO/view?usp=drivesdk" },
+            { unit: "basic-2" , name: "No.11 物質量と化学反応式① （相対質量、原子量、mol）", url: "https://drive.google.com/file/d/1GyhnxaXBSWpnBtehli_YB7aylN-1j9Qa/view?usp=drivesdk" },
+            { unit: "basic-2" , name: "No.12 物質量と化学反応式② （モル質量、分子量、式量）", url: "https://drive.google.com/file/d/1YFGdsmbhmcun3UVFrKvvbBm7Yr-ueK3d/view?usp=drivesdk" },
+            { unit: "basic-2" , name: "No.13 物質量と化学反応式③ （物質量と気体の体積）", url: "https://drive.google.com/file/d/1mlomCkLlgoR5bW0fbS7Kx48sLXHPSo8P/view?usp=drivesdk" },
+            { unit: "basic-2" , name: "No.14 物質量と化学反応式④ （溶液の濃度、気体の密度）", url: "https://drive.google.com/file/d/13bC-cq-dUT814Bghdw-sBD5g3aMfVyuw/view?usp=drivesdk" },
+            { unit: "basic-2" , name: "No.15 物質量と化学反応式⑤ （反応式の係数）", url: "https://drive.google.com/file/d/1927HAT04DBtkeSImb_nHbVo4-oRhJcX0/view?usp=drivesdk" },
+            { unit: "basic-2" , name: "No.16 物質量と化学反応式⑥ （化学反応の量的関係）", url: "https://drive.google.com/file/d/1OBVbC4_Lol1XBV8C9ez0j_uofOnsOdqg/view?usp=drivesdk" },
+            { unit: "basic-3" , name: "No.17 酸と塩基① （酸と塩基の定義、酸・塩基の電離）", url: "https://drive.google.com/file/d/1oD9fK780hXCRipvlKIR6Ty6IDorjqHK7/view?usp=drivesdk" },
+            { unit: "basic-3" , name: "No.18 酸と塩基② （中和反応の反応式、中和反応の量的関係）", url: "https://drive.google.com/file/d/18O3_3xG8lD4OUt7N9eBkh3nKZtIvdiLE/view?usp=drivesdk" },
+            { unit: "basic-3" , name: "No.19 酸と塩基③ （電離度、水素イオン濃度、pH）", url: "https://drive.google.com/file/d/1BQRp_PZER8wUuIXH7a_NehG3X6Uo7OvS/view?usp=drivesdk" },
+            { unit: "basic-3" , name: "No.20 酸と塩基④ （塩の分類）", url: "https://drive.google.com/file/d/1u2JiQtbq1tiglg4TbqBJujOd4tb13Dew/view?usp=drivesdk" },
+            { unit: "basic-3" , name: "No.20 酸と塩基⑤ （pH 指示薬、中和滴定、滴定曲線）", url: "https://drive.google.com/file/d/1_a09i64j1hVvewF4slqTcUlMBM_aBj76/view?usp=drivesdk" },
+            { unit: "basic-4" , name: "No.1 酸化還元反応① （化基2 部3 章1 節 酸化・還元の定義、酸化数）", url: "https://drive.google.com/file/d/1-f4p1-6_3X7PSLDnI7zH3UTpwu9yOoY4/view?usp=drivesdk" },
+            { unit: "basic-4" , name: "No.2 酸化還元反応② （化基2 部3 章2 節 酸化剤・還元剤のはたらき）", url: "https://drive.google.com/file/d/1rt6au-ItGtbylX2LjFSeNXZPjASivCZF/view?usp=drivesdk" },
+            { unit: "basic-4" , name: "No.3 酸化還元反応③ （化基2 部3 章2 節 酸化還元反応の化学反応式・量的関係）", url: "https://drive.google.com/file/d/1cgaFmij30fuVH7QDa6UadeSH9ojpuEM-/view?usp=drivesdk" },
+            { unit: "basic-4" , name: "No.4 酸化還元反応⑤ （化基2 部3 章3 節 金属の酸化還元反応）", url: "https://drive.google.com/file/d/1Ur9eIfbSlPEohhQFmAEC4eGqaPsc0J5u/view?usp=drivesdk" },
+            { unit: "basic-4" , name: "No.5 酸化還元反応⑥ （化基2 部4 節 電池）", url: "https://drive.google.com/file/d/1uZ8m7-msXWfGZCoJn8kOUs-R0unXFBQ1/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.5 状態変化① （1 章1 節 状態変化とエネルギー、気液平衡、蒸気圧）", url: "https://drive.google.com/file/d/1nqqUNMKSfFqF5IMcyFRXJnp2YU-9goNk/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.6 状態変化② （蒸気圧曲線、状態図）", url: "https://drive.google.com/file/d/1KijZZ2AuVGcLD3RYms2J1HO4o-HCCp3M/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.7 化学結合（結晶構造）① （結晶構造の基礎知識、金属結晶の構造）", url: "https://drive.google.com/file/d/1K7fNgZ_cKo62UsZNEegQqc5JYPVbMYX2/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.8 化学結合（結晶構造）② （金属結晶の最密構造、充填率と密度）", url: "https://drive.google.com/file/d/1_J74W7DWKKSJVFuA-jr9iaPl93Gts6fd/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.9 化学結合（結晶構造）③ （イオン結晶の構造）", url: "https://drive.google.com/file/d/1YTWiam3Qb97BtNe-vtatnGSw6JXZObgj/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.9 気体の性質① （気体の法則・状態方程式）", url: "https://drive.google.com/file/d/1FoWNZWg1lw7C6FOsqGPWlaNaCk80GaEx/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.10 気体の性質② （混合気体、分圧の法則）", url: "https://drive.google.com/file/d/1fXMemPghPg1VYZbtz5Ahhv3QDNvuhhcD/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.11 気体の性質③ （混合気体の蒸気圧）", url: "https://drive.google.com/file/d/1oi-YPG2bGSbp3YAZEWjajHTihHyTLEfj/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.12 溶液① （固体の溶解度）", url: "https://drive.google.com/file/d/1l6AJS22UWU06bp8leDDSEmo1iEclT3Re/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.13 溶液② （気体の溶解度、ヘンリーの法則）", url: "https://drive.google.com/file/d/1GxiZXvXgQbGtwN8CmGScGqkB3oElWSYv/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.14 溶液③ （希薄溶液の性質）", url: "https://drive.google.com/file/d/1H8P9eaYK_ObqUF6pb9uktd66xgG6bYEX/view?usp=drivesdk" },
+            { unit: "adv-1" , name: "No.15 溶液④ （コロイド溶液の性質）", url: "https://drive.google.com/file/d/1QX4GVOzAzNAgejDAPfBt3wxzt6rczZ7K/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.16 エネルギー概論 （反応熱）", url: "https://drive.google.com/file/d/1Arj2wL3iR4WOiHsxjZa_PrjbxtgPYsKi/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.17 電池・電気分解① （電池の仕組み）", url: "https://drive.google.com/file/d/1QC7pHaVn0NgH2ZZwRbm9jmh7up54V-ms/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.18 電池・電気分解② （電気分解の仕組み）", url: "https://drive.google.com/file/d/1X3EyD7C84N_yPNTa8Zj6z3_6qywTkky-/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.19 電池・電気分解③ （ファラデーの電気分解の法則、電気分解の応用）", url: "https://drive.google.com/file/d/1F4gBrPsEsdFYMEwCeGLxECtmRyMWIEIA/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.20 熱化学① （反応エンタルピー）", url: "https://drive.google.com/file/d/1BzNURIH48FNmCKfNglM6Mk7uGt9TbtW0/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.21 熱化学② （特別な反応エンタルピー）", url: "https://drive.google.com/file/d/15yeG9SWQzaitd9VPtgze6Z2oJSgVRDHs/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.22 熱化学③ （ヘスの法則）", url: "https://drive.google.com/file/d/1BQxaS-tEWzZcnpDybmxgr5B4Y4wnqa71/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.23 熱化学④ （結合エネルギー）", url: "https://drive.google.com/file/d/1nnKFAindnu_36ka3POf7zREoom1Kn8fJ/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.24 熱化学⑤ （反応の自発性）", url: "https://drive.google.com/file/d/1xRKakyxO-xsAN7St1Fdh6nC4KTwedDmT/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.25 反応速度と化学平衡① （反応速度の表し方）", url: "https://drive.google.com/file/d/16vYAb1ABY_lIi_juCE_3FqBMhefjRmCo/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.26 反応速度と化学平衡② （反応速度を変える条件）", url: "https://drive.google.com/file/d/1MKAeuIzv3yq3_SCiOC6hE61gp0eIFt4C/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.27 反応速度と化学平衡③ （反応速度式）", url: "https://drive.google.com/file/d/17Wd0UsBEA1QqLvQPVP3zaQC6o7beAHHf/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.28 反応速度と化学平衡④ （可逆反応、化学平衡）", url: "https://drive.google.com/file/d/1Kzep8iWlc4FAbPdzU9OZLGAlMgBEUNya/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.29 反応速度と化学平衡⑤ （ルシャトリエの原理、平衡定数）", url: "https://drive.google.com/file/d/1m2t1-5hpLdlJaX3hCEhfcb9LUKNQKM7V/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.30 反応速度と化学平衡⑥ （平衡定数とルシャトリエの原理）", url: "https://drive.google.com/file/d/1L64UlHNLHSn5bzPMCdewCDZ91DGUBOc9/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.31 電解質水溶液における平衡① （弱酸・弱塩基の電離平衡）", url: "https://drive.google.com/file/d/19l8qH9oV-xyf9mI5Cg9UESq0mtWkNrvS/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.32 電解質水溶液における平衡② （塩の加水分解）", url: "https://drive.google.com/file/d/16LfxLgyx6DV5l8ncfPN5N61EbTgwcrlC/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.33 電解質水溶液における平衡③ （緩衝液）", url: "https://drive.google.com/file/d/16yegDpzXtIv37cmZHYyTC901K3737u3A/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.34 電解質水溶液における平衡④ （溶解度積、沈殿滴定）", url: "https://drive.google.com/file/d/1MxPuGNr2VSgQVrox5z3Lb60RXj0bV9DT/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.35 電解質水溶液における平衡⑤ （電離平衡についての演習1）", url: "https://drive.google.com/file/d/1Ltb-pGUtYqu6JHx8GePZPBUB4kQDXRMy/view?usp=drivesdk" },
+            { unit: "adv-2" , name: "No.3 電解質水溶液における平衡⑥ （電離平衡についての演習2）", url: "https://drive.google.com/file/d/18wpRZSU2FLNd-bjR68OtK9XZ1sxE_IFY/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.1 無機化学を俯瞰する -これまでの化学観を振り返る-", url: "https://drive.google.com/file/d/1ad42aWPcYfQBTbvvQAGHfJbeEoPINOH6/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.2 非金属① （硫酸と硝酸[1]）", url: "https://drive.google.com/file/d/1w3zxmb8feEy0wI00fSU_do8lSqu4_p-c/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.3 非金属② （硫酸と硝酸[2]）", url: "https://drive.google.com/file/d/1aPBg-6iMnyDDPWTCmVrcgHO7wLE7U1d9/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.4 非金属③ （ハロゲン[1]）", url: "https://drive.google.com/file/d/1rQrEf_U_c1UQ5Ljv5BpmWkgy1pEDuzrZ/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.5 非金属④ （ハロゲン[2]）", url: "https://drive.google.com/file/d/1V99idzw7NMSQwML_0DKritOiAOPhZuOJ/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.6 非金属⑤ （気体の製法）", url: "https://drive.google.com/file/d/1rD8M7CiTf-ATmsWDUqXCnrGtColfvVDI/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.7 非金属⑥ （気体の捕集）", url: "https://drive.google.com/file/d/1Q6Y_gV3aRCowN33KGu5De4LHheQ86kRX/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.8 金属① （塩基性酸化物、アンモニアソ―ダ法、Na の化合物）", url: "https://drive.google.com/file/d/1RcnQLu6OJlvxOhs4L2SO_QDpf6U1P5fK/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.9 金属② （2 族、アルカリ金属とアルカリ土類金属）", url: "https://drive.google.com/file/d/1Z4Egg7ThCborWvDAjJ-nZ76onI1a1eDM/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.10 金属③ （両性金属、錯イオン）", url: "https://drive.google.com/file/d/13LyF_7susConUM85Lm_7n0gZQGw0w82S/view?usp=drivesdk" },
+            { unit: "adv-3" , name: "No.11 金属④ （遷移元素、金属イオンの分離）", url: "https://drive.google.com/file/d/1Fv9pi3xTLx1c-WvTlskCiLIfwlnlmpQH/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.12 有機化学-脂肪族①- （アルカン）", url: "https://drive.google.com/file/d/11f3THD_KeLNwoD8W6GQoDllM4jT8YG4S/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.13 有機化学-脂肪族②- （示性式、有機化合物の命名法1）", url: "https://drive.google.com/file/d/1kQl5ps_nLQwmCjWaIrWtOvzWqL76YNwi/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.14 有機化学-脂肪族③- （アルケン1）", url: "https://drive.google.com/file/d/1I3AoZLu52QJKQlG6P80uafBH4hYhpAGw/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.15 有機化学-脂肪族④- （アルケン2、アルキン1）", url: "https://drive.google.com/file/d/11xphU2hbPVZWkm8UdMoR-bQ_Nf4FCvQL/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.16 有機化学-脂肪族⑤- （アルキン2（付加重合）、アルカンの反応）", url: "https://drive.google.com/file/d/1SBjRTZLjl2FaiTbFJSpKbwz0VxeP9_7r/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.17 有機化学-脂肪族⑥- （アルコールとエーテル、アルコールの分類）", url: "https://drive.google.com/file/d/1LphmvCDwiSuyYJ-5VsOC99yRzipM2nRK/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.18 有機化学-脂肪族⑦- （アルコールの反応）", url: "https://drive.google.com/file/d/1i9oKndi4N7OT5qxFLEMdtptiDeVck726/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.19 有機化学-脂肪族⑧- （ヨードホルム反応、鏡像異性体）", url: "https://drive.google.com/file/d/14FC-veEEf69krQygsaR2W4Nv6JIF3axL/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.20 有機化学-脂肪族⑨- （アルデヒドとケトン）", url: "https://drive.google.com/file/d/1-wkpj2eXcEkko-eIkO6Nq4IVLg_z-4AQ/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.21 有機化学-脂肪族⑩- （元素分析による組成式の決定）", url: "https://drive.google.com/file/d/11a_VUH0nvelX6PLMd1GOUcpvUX09lNsd/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.22 有機化学-脂肪族⑪- （カルボン酸）", url: "https://drive.google.com/file/d/18KoJLWmdn-mTattKDGkTjrKI4DvjBIpr/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.23 有機化学-脂肪族⑫- （エステル）", url: "https://drive.google.com/file/d/1FJuABwRqnYUAr5CemQMFQOBLXxf_3QPa/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.24 有機化学-脂肪族⑬- （油脂）", url: "https://drive.google.com/file/d/18bqAZRjx3SXilHG0rHM171Dhn4lVeZgE/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.24 有機化学-脂肪族⑭- （セッケンと合成洗剤、その他エステル）", url: "https://drive.google.com/file/d/1sS-RX9GiAMUlQQl1puRyaT1rANS6yHDt/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.25 有機化学-芳香族①- （ベンゼン環、芳香族炭化水素の反応）", url: "https://drive.google.com/file/d/16XcQJoH2Qew7bNapo_gZzeWFHILMoUbr/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.26 有機化学-芳香族②- （ベンゼンの反応、ベンゼンの酸化・付加反応、その他合成法）", url: "https://drive.google.com/file/d/1IP8XoXxjzFLtJP_jVO5He_8YUSa66eAx/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.27 有機化学-芳香族③- （フェノール類、芳香族カルボン酸）", url: "https://drive.google.com/file/d/1NPdDGivICe0DbnHWf_5zkoIlpt6tDGjN/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.28 有機化学-芳香族④- （芳香族アミン、アゾ染料）", url: "https://drive.google.com/file/d/1tdMCuxuDq24i7rkpwsg-3Vni1tm9HF3h/view?usp=drivesdk" },
+            { unit: "adv-4" , name: "No.29 有機化学-芳香族⑤- （芳香族化合物の分離）", url: "https://drive.google.com/file/d/1n8kEtocPNyB1JM5Gijg7WCZd5UXVvFTx/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.30 高分子-高分子化合物の分類と特徴- （★）", url: "https://drive.google.com/file/d/1en41xcxJ5jNesJhj14hxkAIFTctM9lbO/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.31 高分子-天然高分子①- （多糖類、単糖類、二糖類）", url: "https://drive.google.com/file/d/1GmhZ2yrqv91jlqCKhuTI6WLUQaCI5Qma/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.32 高分子-天然高分子②- （二糖類、多糖類）", url: "https://drive.google.com/file/d/1pUrp6IzXlLFEJtt8IV8ROZYG0r5HATxs/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.33 高分子-天然高分子③- （アミノ酸）", url: "https://drive.google.com/file/d/1Np21VmD7degRK4V93o_9KWx-lg4BjEiN/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.33 高分子-天然高分子④- （ペプチド・タンパク質の高次構造）", url: "https://drive.google.com/file/d/1jS1Ta4lSElm4vAEqHaANqvM_J4f9KJp8/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.34 高分子-天然高分子⑤- （タンパク質の性質、酵素）", url: "https://drive.google.com/file/d/1NO2DJbbzVNAvwEsthQU9kLdmit8hMqMD/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.35 -天然高分子⑥- （拡散）", url: "https://drive.google.com/file/d/1eDrgppNXIASmnooRTbc7awou2dsgdL74/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.36 -合成高分子①- （合成繊維）", url: "https://drive.google.com/file/d/1911w5i61cmfwBODEgNoECoHvEGRfgx6x/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.37 -合成高分子②- （合成樹脂）", url: "https://drive.google.com/file/d/1HwomtwAyM579bSIwUDVgotlnLZOKTRZ_/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "No.38 -合成高分子③- （ゴム）", url: "https://drive.google.com/file/d/1-bV_qggEdiIYf_6Smt53nQITpWCnwHyH/view?usp=drivesdk" },
+            { unit: "adv-5" , name: "6.高分子 -合成高分子-④ （イオン交換樹脂などの機能性高分子）", url: "https://drive.google.com/file/d/1pRtpZ4D4nV-18Wx-fbbGRr6XSEwwXKcv/view?usp=drivesdk" }
+        ];
+        LESSON_PRINTS_DATA.forEach(print => {
+            const unit = UNITS_DATA.find(u => u.id === print.unit);
+            if (unit) unit.files.push({ name: print.name, url: print.url, type: 'pdf', kind: 'lesson', hidden: false });
+        });
 
         /*
         --------------------------------------------------------------------------

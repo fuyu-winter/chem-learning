@@ -206,16 +206,37 @@ function renderKnowledge() {
 
 // ---------- ガチャ ----------
 let gachaTab = "coin"; // 'coin' | 'proton'（通貨ごとに画面を分ける）
-function cardHtml(card, copies, clickable = false) {
+function cardHtml(card, copies, clickable = false, detail = false) {
   return `
     <div class="game-card rarity-${card.rarity}" ${clickable ? `data-card="${card.id}" role="button" tabindex="0"` : ""}
          style="background: linear-gradient(155deg, hsl(${card.hue ?? 210} 65% 30%) 0%, hsl(${card.hue ?? 210} 70% 16%) 55%, hsl(${((card.hue ?? 210) + 40) % 360} 65% 22%) 100%)">
-      <span class="rarity">${card.rarity}</span>
+      <div class="card-top">
+        <span class="rarity">${card.rarity}</span>
+        <span class="card-category">${escapeHtml(card.category || card.kind || "")}</span>
+      </div>
       <div class="card-art"><img src="art/${card.id}.svg" alt="${escapeHtml(card.name)}のイラスト" loading="lazy"></div>
-      <div class="card-name">${escapeHtml(card.name)}</div>
       <div class="card-symbol">${renderFormula(card.symbol)}</div>
-      <div class="card-symbol">${escapeHtml(card.statLabel || "")} ${renderFormula(card.statValue || "")}</div>
-      ${copies ? `<span class="copies">×${copies}/4</span>` : ""}
+      <div class="card-name">${escapeHtml(card.name)}</div>
+      ${detail ? `
+      <div class="card-info">
+        <p class="card-fact">${renderFormula(card.fact || "")}</p>
+        <div class="card-info-row">
+          <span class="label">${escapeHtml(card.statLabel || "")}</span>
+          <span class="value">${renderFormula(card.statValue || "")}</span>
+        </div>
+      </div>` : `
+      <div class="card-stat">${escapeHtml(card.statLabel || "")} ${renderFormula(card.statValue || "")}</div>`}
+      ${copies ? `<span class="copies${copies >= 4 ? " copies-max" : ""}">×${copies}/4</span>` : ""}
+    </div>`;
+}
+
+function cardBackHtml(floating = false) {
+  return `
+    <div class="card-back${floating ? " floating" : ""}" aria-hidden="true">
+      <div class="card-back-medallion">
+        <svg width="52" height="52" viewBox="0 0 48 48" fill="none"><path d="M19 6h10M21 6v12L10 38a4 4 0 0 0 3.6 6h20.8A4 4 0 0 0 38 38L27 18V6" stroke="#f5c542" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 32h18" stroke="#f5c542" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="38" r="2.2" fill="#f5c542"/><circle cx="28" cy="41" r="1.6" fill="#f5c542"/></svg>
+      </div>
+      <div class="card-back-label">CHEM CARD</div>
     </div>`;
 }
 
@@ -228,8 +249,7 @@ function showCardDetail(cardId) {
   overlay.className = "modal-overlay";
   overlay.innerHTML = `
     <div class="modal-card">
-      ${cardHtml(card, copies)}
-      <p class="card-fact">${renderFormula(card.fact || "")}</p>
+      ${cardHtml(card, copies, false, true)}
       <p class="card-kind">${escapeHtml(card.kind)} ・ ${escapeHtml(card.category || "")}</p>
       <button class="primary-button" id="modal-close">閉じる</button>
     </div>`;
@@ -251,20 +271,26 @@ function renderGacha(resultHtml = "", errorText = "") {
       <button class="tab-button ${!isCoin ? "active" : ""}" data-tab="proton">UR確定ガチャ（プロトン）</button>
     </div>
     <section class="card-panel" style="text-align:center">
+      ${resultHtml ? "" : cardBackHtml(true)}
       ${isCoin ? `
-        <p><strong>100コイン</strong>でカード1枚<br>
+        <p class="gacha-balance"><strong>100コイン</strong>でカード1枚<br>
         排出率 N60% / R28% / SR10% / UR2%<br>
-        所持コイン: ${state.coins}</p>
-        <button class="primary-button" id="draw-btn" ${canDraw ? "" : "disabled"}>ガチャを引く</button>
+        所持コイン: <strong>${state.coins}</strong></p>
+        <button class="primary-button draw-button draw-coin" id="draw-btn" ${canDraw ? "" : "disabled"}>ガチャを引く</button>
       ` : `
-        <p><strong>100プロトン</strong>でURカード1枚確定<br>
+        <p class="gacha-balance"><strong>100プロトン</strong>でURカード1枚確定<br>
         所持4枚未満のURを優先して排出します<br>
-        所持プロトン: ${state.protons}</p>
-        <button class="primary-button" id="draw-btn" ${canDraw ? "" : "disabled"}>UR確定ガチャを引く</button>
+        所持プロトン: <strong>${state.protons}</strong></p>
+        <button class="primary-button draw-button draw-proton" id="draw-btn" ${canDraw ? "" : "disabled"}>UR確定ガチャを引く</button>
       `}
       ${errorText ? `<p class="error-note">${escapeHtml(errorText)}</p>` : ""}
       <div class="gacha-result">${resultHtml}</div>
     </section>`;
+  const flipInner = appEl.querySelector(".flip-inner");
+  if (flipInner) {
+    setTimeout(() => flipInner.classList.add("flipped"), 350);
+    flipInner.addEventListener("click", () => flipInner.classList.toggle("flipped"));
+  }
   appEl.querySelectorAll("[data-tab]").forEach((btn) =>
     btn.addEventListener("click", () => { gachaTab = btn.dataset.tab; renderGacha(); }));
   document.getElementById("draw-btn")?.addEventListener("click", async () => {
@@ -272,10 +298,22 @@ function renderGacha(resultHtml = "", errorText = "") {
       const result = isCoin ? await store.openPack() : await store.openUrPack();
       await refreshState();
       const card = catalog.cards.find((c) => c.id === result.cardId);
+      const badge = result.convertedProtons
+        ? `<span class="gacha-badge badge-convert">余剰 → +${result.convertedProtons}プロトン</span>`
+        : result.copies === 1
+          ? `<span class="gacha-badge badge-new">NEW!</span>`
+          : `<span class="gacha-badge">${result.copies}枚目（所持 ${result.copies}/4）</span>`;
       const note = result.convertedProtons
-        ? `<p>すでに4枚持っていたので、${result.convertedProtons}プロトンに変換されました。</p>`
-        : `<p>${escapeHtml(card.fact || "")}</p>`;
-      renderGacha(cardHtml(card, result.copies) + note);
+        ? `<p class="pop-in">すでに4枚持っていたので、${result.convertedProtons}プロトンに変換されました。</p>`
+        : `<p class="pop-in">${escapeHtml(card.fact || "")}</p>`;
+      const flip = `
+        <div class="flip-wrap">${badge}
+          <div class="flip-inner" role="button" tabindex="0" aria-label="カードをめくる">
+            <div class="flip-face flip-back">${cardBackHtml()}</div>
+            <div class="flip-face flip-front">${cardHtml(card, result.copies)}</div>
+          </div>
+        </div>`;
+      renderGacha(flip + note);
     } catch (e) {
       renderGacha("", e.message || "ガチャを引けませんでした");
     }
@@ -322,9 +360,10 @@ function renderCollection() {
           const copies = state.ownedCards[card.id] || 0;
           if (!copies) {
             return `<div class="game-card unowned">
-              <span class="rarity">${card.rarity}</span>
+              <div class="card-top"><span class="rarity">${card.rarity}</span></div>
+              <div class="unowned-mark">?</div>
               <div class="card-name">？？？</div>
-              <div class="card-symbol">未所持</div>
+              <div class="card-stat">未所持</div>
             </div>`;
           }
           return cardHtml(card, copies, true);

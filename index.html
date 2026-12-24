@@ -118,6 +118,10 @@
 
             <!-- 階層1: メインタブナビゲーション -->
             <nav class="flex space-x-2 border-t border-slate-100 overflow-x-auto no-scrollbar pt-1">
+                <button id="tab-basic-training" onclick="switchTab('basic-training')" class="tab-btn px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-gamepad text-emerald-500"></i>
+                    <span>基礎特訓</span>
+                </button>
                 <button id="tab-chem-basic" onclick="switchTab('chem-basic')" class="tab-btn active px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
                     <i class="fa-solid fa-atom text-chem-500"></i>
                     <span>化学基礎</span>
@@ -133,10 +137,6 @@
                 <button id="tab-exercises" onclick="switchTab('exercises')" class="tab-btn px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
                     <i class="fa-solid fa-pen-to-square text-amber-500"></i>
                     <span>演習</span>
-                </button>
-                <button id="tab-basic-training" onclick="switchTab('basic-training')" class="tab-btn px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
-                    <i class="fa-solid fa-gamepad text-emerald-500"></i>
-                    <span>基礎特訓</span>
                 </button>
             </nav>
         </div>

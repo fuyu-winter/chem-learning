@@ -83,6 +83,10 @@ function renderHome() {
           </div>
         </div>
       </div>
+      ${!isGuest && state.profile?.role === "student" ? `
+        <div class="account-sub">クラス: ${escapeHtml(state.profile.className || "未設定")}
+          <button class="link-button" id="class-change">変更</button></div>
+      ` : ""}
       ${isGuest ? `
         <div class="guest-note">
           ゲストのデータはこのブラウザだけに保存されます。
@@ -111,6 +115,11 @@ function renderHome() {
         <span class="menu-title">コレクション</span>
         <span class="menu-desc">集めたカードを見る（${ownedKinds()} / ${catalog.cards.length} 種）</span>
       </button>
+      ${!isGuest && state.profile?.role === "teacher" ? `
+      <button class="menu-button menu-teacher" data-go="teacher">
+        <span class="menu-title">先生用</span>
+        <span class="menu-desc">生徒一覧・単元別集計・よく間違える問題</span>
+      </button>` : ""}
     </section>`;
 
   document.getElementById("login-btn")?.addEventListener("click", async () => {
@@ -118,6 +127,10 @@ function renderHome() {
     catch (e) { alert("ログインを開始できませんでした: " + e.message); }
   });
   document.getElementById("logout-btn")?.addEventListener("click", signOut);
+  document.getElementById("class-change")?.addEventListener("click", () => {
+    currentScreen = "class";
+    renderClassSelect(false);
+  });
   appEl.querySelectorAll("[data-go]").forEach((btn) =>
     btn.addEventListener("click", () => navigate(btn.dataset.go)));
 }
@@ -577,6 +590,299 @@ async function renderQuizResult() {
   document.getElementById("result-home").addEventListener("click", () => navigate("home"));
 }
 
+// ---------- クラス選択（生徒の初回・変更） ----------
+const CLASS_OPTIONS = [
+  ...Array.from({ length: 13 }, (_, i) => `${i + 1}組`),
+  "E1", "E2",
+];
+
+function needsClassSelection() {
+  return store.mode === "user" && state?.profile?.role === "student" &&
+    !state.profile.className;
+}
+
+let classSelect = { grade: null, klass: null, first: false };
+
+function renderClassSelect(first = false) {
+  const current = state.profile?.className || "";
+  const m = current.match(/^([1-3])年(.+)$/);
+  classSelect = {
+    grade: m ? Number(m[1]) : null,
+    klass: m ? m[2] : null,
+    first,
+  };
+  drawClassSelect();
+}
+
+function drawClassSelect() {
+  const { grade, klass, first } = classSelect;
+  const chosen = grade && klass ? `${grade}年${klass}` : null;
+  appEl.innerHTML = `
+    <h2 class="screen-title">${first ? "クラスを選んでください" : "クラスを変更"}</h2>
+    <section class="card-panel">
+      <p>${first
+        ? "はじめに、自分の学年とクラスを選んでください。先生が学習の様子を確認するために使います。"
+        : "進級や間違いのときは、ここでクラスを変更できます。"}</p>
+      <p class="class-select-label">学年</p>
+      <div class="filter-row">
+        ${[1, 2, 3].map((g) => `
+          <button class="filter-button ${grade === g ? "active" : ""}" data-grade="${g}">${g}年</button>`).join("")}
+      </div>
+      <p class="class-select-label">クラス</p>
+      <div class="filter-row">
+        ${CLASS_OPTIONS.map((c) => `
+          <button class="filter-button ${klass === c ? "active" : ""}" data-klass="${c}">${c}</button>`).join("")}
+      </div>
+      <p class="class-select-chosen">${chosen ? `選択中: <strong>${escapeHtml(chosen)}</strong>` : "学年とクラスを選んでください"}</p>
+      <div class="result-actions">
+        <button class="primary-button" id="class-save" ${chosen ? "" : "disabled"}>このクラスで決定</button>
+        ${first ? "" : `<button class="ghost-button" id="class-cancel">キャンセル</button>`}
+      </div>
+      <div id="class-error"></div>
+    </section>`;
+  appEl.querySelectorAll("[data-grade]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      classSelect.grade = Number(btn.dataset.grade); drawClassSelect();
+    }));
+  appEl.querySelectorAll("[data-klass]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      classSelect.klass = btn.dataset.klass; drawClassSelect();
+    }));
+  document.getElementById("class-cancel")?.addEventListener("click", () => navigate("home"));
+  document.getElementById("class-save")?.addEventListener("click", async () => {
+    try {
+      await store.setMyClass(chosen);
+      await refreshState();
+      navigate("home");
+    } catch (e) {
+      document.getElementById("class-error").innerHTML =
+        `<p class="error-note">保存できませんでした: ${escapeHtml(e.message || e)}</p>`;
+    }
+  });
+}
+
+// ---------- 先生用ダッシュボード ----------
+let teacherFilterClass = ""; // ""=全体, "__unset__"=未設定, それ以外=クラス名
+let teacherSort = "name";    // name | accuracy | answered | last
+let teacherData = null;
+
+function unitLabel(category, subject, unit) {
+  if (category === "calc") {
+    const t = catalog.calcThemes.find((x) => x.id === unit);
+    return `計算：${t ? t.name : unit}`;
+  }
+  const u = catalog.units.find((x) => x.id === unit && x.subject === subject);
+  const subj = subject === "chemistry" ? "化学" : "化学基礎";
+  return `${subj}：${u ? u.name : unit}`;
+}
+
+function pctText(correct, answered) {
+  if (!answered) return "—";
+  return `${Math.round((correct / answered) * 100)}%`;
+}
+
+function dateText(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function sortedStudents(students) {
+  const arr = [...students];
+  const acc = (s) => s.recent_answered ? s.recent_correct / s.recent_answered : -1;
+  if (teacherSort === "accuracy") arr.sort((a, b) => acc(b) - acc(a));
+  else if (teacherSort === "answered") arr.sort((a, b) => b.answered_total - a.answered_total);
+  else if (teacherSort === "last") {
+    arr.sort((a, b) => String(b.last_played_at || "").localeCompare(String(a.last_played_at || "")));
+  } else {
+    arr.sort((a, b) =>
+      String(a.class_name || "～").localeCompare(String(b.class_name || "～"), "ja") ||
+      String(a.display_name).localeCompare(String(b.display_name), "ja"));
+  }
+  return arr;
+}
+
+async function renderTeacher() {
+  appEl.innerHTML = `<p class="loading">集計しています…</p>`;
+  try {
+    teacherData = await store.teacherDashboard(teacherFilterClass || null);
+  } catch (e) {
+    appEl.innerHTML = `<p class="error-note">先生用データを読み込めませんでした: ${escapeHtml(e.message || e)}</p>
+      <p><button class="ghost-button" id="teacher-back">ホームへ</button></p>`;
+    document.getElementById("teacher-back").addEventListener("click", () => navigate("home"));
+    return;
+  }
+  drawTeacher();
+}
+
+function drawTeacher() {
+  const { students, units, hard_questions: hard, classes } = teacherData;
+  const rows = sortedStudents(students);
+  appEl.innerHTML = `
+    <h2 class="screen-title">先生用ダッシュボード</h2>
+    <section class="card-panel">
+      <div class="teacher-controls">
+        <label>クラス
+          <select id="teacher-class-filter">
+            <option value="" ${teacherFilterClass === "" ? "selected" : ""}>全体</option>
+            ${classes.map((c) => `
+              <option value="${escapeHtml(c)}" ${teacherFilterClass === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+            <option value="__unset__" ${teacherFilterClass === "__unset__" ? "selected" : ""}>クラス未設定</option>
+          </select>
+        </label>
+        <label>並び替え
+          <select id="teacher-sort">
+            <option value="name" ${teacherSort === "name" ? "selected" : ""}>クラス・名前順</option>
+            <option value="accuracy" ${teacherSort === "accuracy" ? "selected" : ""}>直近正答率順</option>
+            <option value="answered" ${teacherSort === "answered" ? "selected" : ""}>回答数順</option>
+            <option value="last" ${teacherSort === "last" ? "selected" : ""}>最終プレイ順</option>
+          </select>
+        </label>
+        <button class="ghost-button" id="teacher-csv">CSV出力</button>
+      </div>
+      <p class="teacher-note">${rows.length}人を表示中（先生自身の行には「先生」と表示されます）。名前を押すと詳細が見られます。</p>
+      <div class="table-scroll">
+        <table class="teacher-table">
+          <thead><tr>
+            <th>名前</th><th>クラス</th><th>最終プレイ</th><th>回答数</th>
+            <th>直近20問正答率</th><th>カード所持</th><th>コイン</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map((s) => `
+              <tr>
+                <td><button class="link-button" data-student="${s.user_id}">${escapeHtml(s.display_name || "(名前なし)")}</button>
+                    ${s.role === "teacher" ? `<span class="teacher-badge">先生</span>` : ""}</td>
+                <td>${escapeHtml(s.class_name || "未設定")}</td>
+                <td>${dateText(s.last_played_at)}</td>
+                <td>${s.answered_total}</td>
+                <td>${s.recent_answered ? `${pctText(s.recent_correct, s.recent_answered)}（${s.recent_correct}/${s.recent_answered}）` : "—"}</td>
+                <td>${s.owned_kinds} / ${s.total_cards}</td>
+                <td>${s.coins}</td>
+              </tr>`).join("") || `<tr><td colspan="7">該当する生徒がいません。</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-panel">
+      <h3 class="teacher-heading">単元別集計${teacherFilterClass && teacherFilterClass !== "__unset__" ? `（${escapeHtml(teacherFilterClass)}）` : teacherFilterClass === "__unset__" ? "（クラス未設定）" : "（全体）"}</h3>
+      <div class="table-scroll">
+        <table class="teacher-table">
+          <thead><tr><th>単元・テーマ</th><th>回答数</th><th>正答率</th><th>取り組んだ人数</th></tr></thead>
+          <tbody>
+            ${units.map((u) => `
+              <tr>
+                <td>${escapeHtml(unitLabel(u.category, u.subject, u.unit))}</td>
+                <td>${u.answered}</td>
+                <td>${pctText(u.correct, u.answered)}</td>
+                <td>${u.students}</td>
+              </tr>`).join("") || `<tr><td colspan="4">まだ回答データがありません。</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card-panel">
+      <h3 class="teacher-heading">よく間違える知識問題（誤答率順・回答5回以上）</h3>
+      ${hard.length ? `
+        <ol class="hard-list">
+          ${hard.map((h) => `
+            <li>
+              <div>${renderFormula(h.question)}</div>
+              <div class="hard-meta">${escapeHtml(h.subject === "chemistry" ? "化学" : "化学基礎")}：${escapeHtml(h.unit_name)}
+                ・ 回答${h.answered}回 ・ 誤答率${Math.round(h.wrong_rate * 100)}%（${h.wrong}/${h.answered}）</div>
+            </li>`).join("")}
+        </ol>`
+        : `<p class="empty-note">回答5回以上の問題がまだありません。</p>`}
+    </section>`;
+
+  document.getElementById("teacher-class-filter").addEventListener("change", (e) => {
+    teacherFilterClass = e.target.value;
+    renderTeacher();
+  });
+  document.getElementById("teacher-sort").addEventListener("change", (e) => {
+    teacherSort = e.target.value;
+    drawTeacher();
+  });
+  document.getElementById("teacher-csv").addEventListener("click", () => downloadTeacherCsv(rows));
+  appEl.querySelectorAll("[data-student]").forEach((btn) =>
+    btn.addEventListener("click", () => renderTeacherStudent(btn.dataset.student)));
+}
+
+function downloadTeacherCsv(rows) {
+  const header = ["名前", "メールアドレス", "クラス", "役割", "最終プレイ日",
+    "回答数", "直近20問正解数", "直近20問回答数", "直近20問正答率(%)",
+    "カード所持種類", "カード全種類", "コイン", "プロトン", "ガチャ回数"];
+  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [header.map(esc).join(",")];
+  for (const s of rows) {
+    lines.push([
+      s.display_name, s.email, s.class_name || "", s.role,
+      s.last_played_at ? dateText(s.last_played_at) : "",
+      s.answered_total, s.recent_correct, s.recent_answered,
+      s.recent_answered ? Math.round((s.recent_correct / s.recent_answered) * 100) : "",
+      s.owned_kinds, s.total_cards, s.coins, s.protons, s.packs_opened,
+    ].map(esc).join(","));
+  }
+  // Excelで文字化けしないようBOM付きUTF-8
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")],
+    { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const today = new Date();
+  a.href = url;
+  a.download = `chem-card-quiz-students-${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, "0")}${String(today.getDate()).padStart(2, "0")}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+async function renderTeacherStudent(userId) {
+  appEl.innerHTML = `<p class="loading">読み込んでいます…</p>`;
+  let detail;
+  try {
+    detail = await store.teacherStudentDetail(userId);
+  } catch (e) {
+    appEl.innerHTML = `<p class="error-note">詳細を読み込めませんでした: ${escapeHtml(e.message || e)}</p>
+      <p><button class="ghost-button" id="detail-back">一覧に戻る</button></p>`;
+    document.getElementById("detail-back").addEventListener("click", renderTeacher);
+    return;
+  }
+  const p = detail.profile;
+  appEl.innerHTML = `
+    <h2 class="screen-title">${escapeHtml(p.display_name || "(名前なし)")}
+      ${p.role === "teacher" ? `<span class="teacher-badge">先生</span>` : ""}</h2>
+    <section class="card-panel">
+      <p>${escapeHtml(p.class_name || "クラス未設定")} ・ ${escapeHtml(p.email)}<br>
+      カード ${p.owned_kinds} / ${p.total_cards} 種 ・ コイン ${p.coins} ・
+      プロトン ${p.protons} ・ ガチャ ${p.packs_opened} 回</p>
+      <h3 class="teacher-heading">単元別正答率</h3>
+      <div class="table-scroll">
+        <table class="teacher-table">
+          <thead><tr><th>単元・テーマ</th><th>回答数</th><th>正答率</th></tr></thead>
+          <tbody>
+            ${detail.by_unit.map((u) => `
+              <tr>
+                <td>${escapeHtml(unitLabel(u.category, u.subject, u.unit))}${u.level ? ` レベル${u.level}` : ""}</td>
+                <td>${u.answered}</td>
+                <td>${pctText(u.correct, u.answered)}（${u.correct}/${u.answered}）</td>
+              </tr>`).join("") || `<tr><td colspan="3">まだ回答データがありません。</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      <h3 class="teacher-heading">最近の回答履歴（30件）</h3>
+      <ul class="history-list">
+        ${detail.recent.map((r) => `
+          <li>
+            <span class="${r.is_correct ? "history-ok" : "history-ng"}">${r.is_correct ? "○" : "×"}</span>
+            ${dateText(r.answered_at)} ${escapeHtml(unitLabel(r.category, r.subject, r.unit))}${r.level ? ` レベル${r.level}` : ""}
+            ${r.question ? `<div class="hard-meta">${renderFormula(r.question)}</div>` : ""}
+          </li>`).join("") || `<li>履歴がありません。</li>`}
+      </ul>
+      <p><button class="ghost-button" id="detail-back">一覧に戻る</button></p>
+    </section>`;
+  document.getElementById("detail-back").addEventListener("click", renderTeacher);
+}
+
 // ---------- 遷移 ----------
 const SCREENS = {
   home: renderHome,
@@ -584,9 +890,15 @@ const SCREENS = {
   knowledge: renderKnowledge,
   gacha: () => renderGacha(),
   collection: renderCollection,
+  teacher: renderTeacher,
 };
 
 function navigate(screen) {
+  if (needsClassSelection()) {
+    currentScreen = "class";
+    renderClassSelect(true);
+    return;
+  }
   if (quiz?.enterHandler) document.removeEventListener("keydown", quiz.enterHandler);
   quiz = null; // 途中離脱では獲得予定コインは付与されない
   calcTheme = null; // 遷移したらテーマ選択から

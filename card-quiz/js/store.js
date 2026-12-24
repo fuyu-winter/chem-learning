@@ -135,6 +135,7 @@ class GuestStore {
         correct: recent.filter((a) => a.isCorrect).length,
       },
       accuracyByUnit: guestAccuracyByUnit(this.data.answerHistory),
+      profile: null, // ゲストはクラス選択・先生画面なし
     };
   }
 
@@ -299,14 +300,18 @@ class UserStore {
   }
 
   async getState() {
-    const [{ data: state, error: e1 }, { data: owned, error: e2 }, { data: acc }] =
+    const [{ data: state, error: e1 }, { data: owned, error: e2 }, { data: acc },
+           { data: profile, error: e3 }] =
       await Promise.all([
         this.client.from("player_state").select("*").eq("user_id", this.user.id).single(),
         this.client.from("owned_cards").select("card_id, copies").eq("user_id", this.user.id),
         this.client.rpc("get_accuracy"),
+        this.client.from("profiles")
+          .select("display_name, role, class_name").eq("id", this.user.id).single(),
       ]);
     if (e1) throw e1;
     if (e2) throw e2;
+    if (e3) throw e3;
     const ownedCards = {};
     for (const row of owned || []) ownedCards[row.card_id] = row.copies;
     return {
@@ -316,6 +321,10 @@ class UserStore {
       packsOpened: state.packs_opened,
       accuracy: acc?.overall || { answered: 0, correct: 0 },
       accuracyByUnit: acc?.by_unit || [],
+      profile: profile
+        ? { displayName: profile.display_name, role: profile.role,
+            className: profile.class_name }
+        : null,
     };
   }
 
@@ -381,6 +390,29 @@ class UserStore {
       correctCount: data.correct_count, answeredCount: data.answered_count,
       coins: data.coins,
     };
+  }
+
+  // クラス初回選択・変更（形式はサーバー側RPCで検証）
+  async setMyClass(className) {
+    const { data, error } = await this.client.rpc(
+      "set_my_class", { p_class: className });
+    if (error) throw error;
+    return data.class_name;
+  }
+
+  // 先生用ダッシュボード集計（teacher のみ。非先生はサーバーが例外を返す）
+  async teacherDashboard(className = null) {
+    const { data, error } = await this.client.rpc(
+      "teacher_dashboard", { p_class: className });
+    if (error) throw error;
+    return data;
+  }
+
+  async teacherStudentDetail(userId) {
+    const { data, error } = await this.client.rpc(
+      "teacher_student_detail", { p_user: userId });
+    if (error) throw error;
+    return data;
   }
 }
 

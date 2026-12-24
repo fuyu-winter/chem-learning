@@ -205,3 +205,40 @@ sub, sup { font-size: 0.72em; }
 .result-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 .app-footer { text-align: center; padding: 8px 0 84px; font-size: 0.85rem; }
 .app-footer a { color: var(--muted); }
+
+/* クラス選択・先生用ダッシュボード */
+.menu-teacher { background: linear-gradient(135deg, #44546e, #6b7f9e); grid-column: 1 / -1; }
+.link-button {
+  font-family: inherit; font-size: inherit; font-weight: 700; cursor: pointer;
+  background: none; border: none; color: var(--accent); padding: 0;
+  text-decoration: underline;
+}
+.class-select-label { font-weight: 800; margin: 14px 0 6px; }
+.class-select-chosen { color: var(--accent-dark); font-weight: 700; }
+.teacher-controls {
+  display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin-bottom: 8px;
+}
+.teacher-controls label { font-weight: 700; font-size: 0.9rem; display: grid; gap: 4px; }
+.teacher-controls select {
+  font-family: inherit; font-size: 1rem; padding: 7px 10px;
+  border: 2px solid #dbe7f5; border-radius: 10px; background: var(--surface);
+}
+.teacher-controls .ghost-button { padding: 7px 16px; font-size: 0.9rem; }
+.teacher-note { color: var(--muted); font-size: 0.85rem; }
+.teacher-heading { margin: 18px 0 8px; font-size: 1.05rem; }
+.teacher-badge {
+  background: #44546e; color: #fff; border-radius: 6px;
+  padding: 1px 7px; font-size: 0.75rem; font-weight: 800; margin-left: 6px;
+}
+.table-scroll { overflow-x: auto; }
+.teacher-table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.teacher-table th, .teacher-table td {
+  border-bottom: 1px solid #dbe7f5; padding: 8px 10px; text-align: left;
+  white-space: nowrap;
+}
+.teacher-table th { color: var(--muted); font-size: 0.82rem; }
+.hard-list { margin: 0; padding-left: 1.4em; display: grid; gap: 12px; line-height: 1.6; }
+.hard-meta { color: var(--muted); font-size: 0.85rem; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; line-height: 1.6; }
+.history-ok { color: #178a63; font-weight: 900; }
+.history-ng { color: #c0392b; font-weight: 900; }

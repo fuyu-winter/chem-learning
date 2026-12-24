@@ -118,11 +118,11 @@
 
             <!-- 階層1: メインタブナビゲーション -->
             <nav class="flex space-x-2 border-t border-slate-100 overflow-x-auto no-scrollbar pt-1">
-                <button id="tab-basic-training" onclick="switchTab('basic-training')" class="tab-btn px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
+                <button id="tab-basic-training" onclick="switchTab('basic-training')" class="tab-btn active px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
                     <i class="fa-solid fa-gamepad text-emerald-500"></i>
                     <span>基礎特訓</span>
                 </button>
-                <button id="tab-chem-basic" onclick="switchTab('chem-basic')" class="tab-btn active px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
+                <button id="tab-chem-basic" onclick="switchTab('chem-basic')" class="tab-btn px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
                     <i class="fa-solid fa-atom text-chem-500"></i>
                     <span>化学基礎</span>
                 </button>
@@ -174,7 +174,7 @@
         </section>
 
         <!-- タブ1: 化学基礎 (階層2) -->
-        <section id="view-chem-basic" class="tab-content">
+        <section id="view-chem-basic" class="tab-content hidden">
             <div class="bg-gradient-to-r from-chem-700 to-chem-900 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-md">
                 <div class="max-w-2xl">
                     <span class="px-3 py-1 bg-chem-500/30 text-chem-100 border border-chem-400/30 text-xs font-semibold rounded-full uppercase tracking-wider">高校1・2年対象</span>
@@ -276,7 +276,7 @@
         </section>
 
         <!-- タブ5: 基礎特訓 (Webアプリリンク集) -->
-        <section id="view-basic-training" class="tab-content hidden">
+        <section id="view-basic-training" class="tab-content">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-800 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-md">
                 <div class="max-w-2xl">
                     <span class="px-3 py-1 bg-emerald-500/30 text-emerald-100 border border-emerald-400/30 text-xs font-semibold rounded-full uppercase tracking-wider">インタラクティブ学習</span>
@@ -396,7 +396,7 @@
             renderExercisePrints();
             renderExamPrints();
             renderDrillsGrid();
-            switchTab('chem-basic');
+            switchTab('basic-training');
             renderMath();
         });
 

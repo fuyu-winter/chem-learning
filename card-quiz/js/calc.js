@@ -58,14 +58,14 @@ export const CALC_THEMES = ["amount", "concentration", "stoichiometry", "acid-ba
 
 /**
  * 計算問題の報酬ルール（試作品 game-data.ts の RULES より）。
- * 正解1問10コイン。5問連続正解でレベル×20コインのボーナス
+ * 正解1問15コイン。5問連続正解でレベル×20コインのボーナス
  * （獲得後は連続カウントを0に戻し、同セッションで再獲得可）。
  * コインは回答中は pending として積み、結果画面でまとめて付与する。
  */
 export const CALC_RULES = Object.freeze({
   questionsPerQuiz: 10,
   questionsPerQuizLevel3: 5,
-  rewardCorrect: 10,
+  rewardCorrect: 15,
   streakBonusEvery: 5,
   streakBonusCoinsPerLevel: 20,
 });

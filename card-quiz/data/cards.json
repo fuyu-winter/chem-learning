@@ -1445,8 +1445,8 @@
     "initialCoins": 100,
     "questionsPerQuiz": 10,
     "questionsPerQuizLevel3": 5,
-    "rewardCalcCorrect": 10,
-    "rewardKnowledgeCorrect": 10,
+    "rewardCalcCorrect": 15,
+    "rewardKnowledgeCorrect": 15,
     "streakBonusCalcEvery": 5,
     "streakBonusCalcCoinsPerLevel": 20,
     "streakBonusKnowledgeEvery": 10,
@@ -1466,7 +1466,8 @@
       "SR": 10,
       "UR": 30
     },
-    "urPackCostProtons": 100
+    "urPackCostProtons": 100,
+    "rewardKnowledgeFirstCorrectOnly": true
   },
   "units": [
     {

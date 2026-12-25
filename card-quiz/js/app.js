@@ -161,7 +161,7 @@ function renderCalc() {
       ${[1, 2, 3].map((level) => `
         <button class="unit-button" data-level="${level}">
           <div class="unit-name">レベル${level}</div>
-          <div class="unit-meta">${level === 3 ? "5問" : "10問"} ・ 正解1問10コイン ・ 5問連続正解でボーナス${level * 20}コイン${accuracyBadge("calc", theme.id, level)}</div>
+          <div class="unit-meta">${level === 3 ? "5問" : "10問"} ・ 正解1問15コイン ・ 5問連続正解でボーナス${level * 20}コイン${accuracyBadge("calc", theme.id, level)}</div>
         </button>`).join("")}
     </div>
     <p><button class="ghost-button" id="calc-back">テーマ選択に戻る</button></p>`;
@@ -188,7 +188,7 @@ function renderKnowledge() {
         <button class="unit-button" data-unit="${u.id}">
           <div class="unit-name">${escapeHtml(u.name)}</div>
           <div class="unit-desc">${escapeHtml(u.description)}</div>
-          <div class="unit-meta">全${u.knowledgeCount}問から10問出題${accuracyBadge("knowledge", u.id)}</div>
+          <div class="unit-meta">全${u.knowledgeCount}問から10問出題 ・ 初めて正解した問題は15コイン${accuracyBadge("knowledge", u.id)}</div>
         </button>`).join("")}
     </div>
     `;
@@ -462,7 +462,7 @@ async function answerKnowledgeChoice(pos) {
   quiz.streak = result.currentStreak;
   if (result.isCorrect) quiz.correctCount += 1;
   quiz.bonusCoins += result.bonusCoins;
-  quiz.pendingCoins += (result.isCorrect ? RULES.rewardCorrect : 0) + result.bonusCoins;
+  quiz.pendingCoins += (result.earnedCoins ?? 0) + result.bonusCoins;
   buttons.forEach((b, i) => {
     const orig = quiz.currentOrder[i];
     if (orig === result.correctIndex) b.classList.add("choice-correct");
@@ -473,6 +473,8 @@ async function answerKnowledgeChoice(pos) {
   document.getElementById("quiz-feedback").innerHTML = `
     <p class="quiz-verdict ${result.isCorrect ? "ok" : "ng"}">
       ${result.isCorrect ? "正解！" : "不正解…"}
+      ${result.isFirstCorrect ? `初めての正解 +${result.earnedCoins}コイン！` : ""}
+      ${result.isCorrect && !result.isFirstCorrect ? "（正解済みの問題なのでコインなし）" : ""}
       ${result.bonusCoins ? `連続正解ボーナス +${result.bonusCoins}コイン！` : ""}
     </p>
     <p class="quiz-explanation">${renderFormula(result.explanation || "")}</p>
@@ -558,7 +560,7 @@ async function submitCalcAnswer() {
   quiz.streak = result.currentStreak;
   if (result.isCorrect) quiz.correctCount += 1;
   quiz.bonusCoins += result.bonusCoins;
-  quiz.pendingCoins += (result.isCorrect ? RULES.rewardCorrect : 0) + result.bonusCoins;
+  quiz.pendingCoins += (result.earnedCoins ?? 0) + result.bonusCoins;
   const isLast = quiz.index + 1 >= quiz.questions.length;
   document.getElementById("quiz-feedback").innerHTML = `
     <p class="quiz-verdict ${result.isCorrect ? "ok" : "ng"}">

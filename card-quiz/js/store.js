@@ -28,7 +28,8 @@ export const RULES = {
   maxCopiesPerCard: 4,
   rarityRates: { N: 60, R: 28, SR: 10, UR: 2 },
   surplusProtons: { N: 1, R: 3, SR: 10, UR: 30 },
-  rewardCorrect: 10,
+  rewardCalcCorrect: 15,
+  rewardKnowledgeFirstCorrect: 15,
   streakBonusKnowledgeEvery: 10,
   streakBonusKnowledgeCoins: 10,
   streakBonusCalcEvery: 5,
@@ -61,6 +62,7 @@ function defaultGuestData() {
     protons: 0,
     ownedCards: {},
     answerHistory: [],
+    correctKnowledgeIds: [], // 初めて正解した知識問題ID（コイン付与判定用）
     packsOpened: 0,
     createdAt: new Date().toISOString(),
   };
@@ -208,11 +210,21 @@ class GuestStore {
     if (sess) {
       sess.answeredCount += 1;
       if (result.isCorrect) sess.correctCount += 1;
+      // 知識問題は「初めて正解した問題」だけ15コイン（連続ボーナスは従来通り）
+      const alreadyCorrect =
+        (this.data.correctKnowledgeIds || []).includes(questionId);
+      result.isFirstCorrect = result.isCorrect && !alreadyCorrect;
+      result.earnedCoins = result.isFirstCorrect
+        ? RULES.rewardKnowledgeFirstCorrect : 0;
+      if (result.isFirstCorrect) {
+        this.data.correctKnowledgeIds = [
+          ...(this.data.correctKnowledgeIds || []), questionId];
+      }
       sess.bonusCoins += result.bonusCoins;
-      sess.pendingCoins += (result.isCorrect ? RULES.rewardCorrect : 0) + result.bonusCoins;
+      sess.pendingCoins += result.earnedCoins + result.bonusCoins;
       this.recordAnswer({
         category: "knowledge", subject: sess.subject, unit: sess.unit,
-        isCorrect: result.isCorrect,
+        questionId, isCorrect: result.isCorrect,
       });
     }
     return result;
@@ -256,13 +268,14 @@ class GuestStore {
     sess.answeredCount += 1;
     if (isCorrect) sess.correctCount += 1;
     sess.bonusCoins += bonusCoins;
-    sess.pendingCoins += (isCorrect ? RULES.rewardCorrect : 0) + bonusCoins;
+    sess.pendingCoins += (isCorrect ? RULES.rewardCalcCorrect : 0) + bonusCoins;
     this.recordAnswer({
       category: "calc", unit: sess.unit, level: sess.level, isCorrect,
     });
     return {
       isCorrect, correctAnswerText: q.correctAnswerText,
       explanation: q.explanation, bonusCoins, currentStreak: sess.streak,
+      earnedCoins: isCorrect ? RULES.rewardCalcCorrect : 0,
     };
   }
 
@@ -378,6 +391,7 @@ class UserStore {
       explanation: data.explanation,
       bonusCoins: data.bonus_coins,
       currentStreak: data.current_streak,
+      earnedCoins: data.earned_coins ?? (data.is_correct ? RULES.rewardCalcCorrect : 0),
     };
   }
 
@@ -423,6 +437,8 @@ function normalizeKnowledgeAnswer(data) {
     explanation: data.explanation,
     bonusCoins: data.bonus_coins,
     currentStreak: data.current_streak,
+    earnedCoins: data.earned_coins ?? 0,
+    isFirstCorrect: data.is_first_correct ?? false,
   };
 }
 

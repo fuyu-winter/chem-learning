@@ -428,6 +428,13 @@ sub, sup { font-size: 0.68em; }
 }
 #calc-input:focus { outline: none; border-color: var(--accent); }
 .calc-unit { font-weight: 800; font-size: 1.05rem; }
+.calc-insert-button {
+  font-family: inherit; font-size: 1.05rem; font-weight: 800;
+  padding: 12px 14px; color: var(--ink); cursor: pointer;
+  background: var(--surface-2);
+  border: 2px solid var(--border); border-radius: 16px;
+}
+.calc-insert-button:active { border-color: var(--accent); }
 .quiz-hint { color: var(--muted); font-size: 0.87rem; }
 .result-score { font-size: 1.7rem; font-weight: 800; margin: 6px 0; }
 .result-breakdown p { margin: 4px 0; }

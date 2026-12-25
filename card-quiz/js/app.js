@@ -517,9 +517,11 @@ function renderCalcQuestion() {
         <input id="calc-input" type="text" inputmode="decimal" autocomplete="off"
                placeholder="答えを入力" aria-label="答え">
         ${q.unit ? `<span class="calc-unit">${renderFormula(q.unit)}</span>` : ""}
+        <button type="button" class="calc-insert-button" data-insert="×10^" aria-label="指数（×10の何乗）を入力">×10<sup>□</sup></button>
+        <button type="button" class="calc-insert-button" data-insert="-" aria-label="マイナスを入力">−</button>
         <button class="primary-button" id="calc-submit">解答する</button>
       </div>
-      <p class="quiz-hint">Enterキーで解答表示、もう一度Enterで次の問題へ。指数は 1.2×10^24 や 1.2e24 の形でも入力できます。</p>
+      <p class="quiz-hint">Enterキーで解答表示、もう一度Enterで次の問題へ。指数は「×10<sup>□</sup>」ボタンで入力できます（例：1.2 と打ってボタン、続けて 24）。</p>
       <div id="quiz-feedback"></div>
     </section>`;
   const input = document.getElementById("calc-input");
@@ -530,6 +532,19 @@ function renderCalcQuestion() {
     e.preventDefault();
     if (!quiz.answered) submitCalcAnswer();
     else advanceQuiz();
+  });
+  // スマホの数字キーボードでは × や ^ が打てないため、挿入ボタンを用意する
+  appEl.querySelectorAll(".calc-insert-button").forEach((btn) => {
+    btn.addEventListener("mousedown", (e) => e.preventDefault());
+    btn.addEventListener("click", () => {
+      if (quiz.answered) return;
+      const text = btn.dataset.insert;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + text + input.value.slice(end);
+      input.focus();
+      input.setSelectionRange(start + text.length, start + text.length);
+    });
   });
   document.getElementById("calc-submit").addEventListener("click", () => {
     if (!quiz.answered) submitCalcAnswer();

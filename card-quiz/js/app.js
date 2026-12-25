@@ -332,15 +332,13 @@ function renderCollection() {
   const ownedInFilter = filtered.filter((c) => (state.ownedCards[c.id] || 0) > 0).length;
 
   const rarityBtn = (value, label) => {
-    const count = value === "all"
-      ? catalog.cards.length
-      : catalog.cards.filter((c) => c.rarity === value).length;
+    const count = catalog.cards.filter((c) =>
+      (value === "all" || c.rarity === value) && (state.ownedCards[c.id] || 0) > 0).length;
     return `<button class="filter-button ${filterRarity === value ? "active" : ""}" data-rarity="${value}">${label}（${count}）</button>`;
   };
   const kindBtn = (value, label) => {
-    const count = value === "all"
-      ? catalog.cards.length
-      : catalog.cards.filter((c) => c.kind === value).length;
+    const count = catalog.cards.filter((c) =>
+      (value === "all" || c.kind === value) && (state.ownedCards[c.id] || 0) > 0).length;
     return `<button class="filter-button ${filterKind === value ? "active" : ""}" data-kind="${value}">${label}（${count}）</button>`;
   };
 

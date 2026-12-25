@@ -326,6 +326,7 @@
                                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">この単元の解説動画は準備中です。<br>要点まとめと配布資料から学習を進めよう。</p>
                             </div>
                         </div>
+                        <div id="detailVideoLessons" class="mt-4 space-y-3"></div>
                     </div>
 
                     <!-- 要点まとめカード -->
@@ -797,6 +798,16 @@
         }
 
         // 階層3: 単元詳細画面を開く
+        function playVideoLesson(videoUrl) {
+            if (!videoUrl) return;
+            const iframe = document.getElementById('detailVideoIframe');
+            const videoPlaceholder = document.getElementById('detailVideoPlaceholder');
+            iframe.src = videoUrl;
+            iframe.classList.remove('hidden');
+            videoPlaceholder.classList.add('hidden');
+            iframe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
         function openUnitDetail(unitId) {
             const unit = UNITS_DATA.find(u => u.id === unitId);
             if (!unit || unit.hidden) return;
@@ -821,8 +832,12 @@
             // 動画セット（URLが空の単元では黒い枠ではなく「動画準備中」を表示）
             const iframe = document.getElementById('detailVideoIframe');
             const videoPlaceholder = document.getElementById('detailVideoPlaceholder');
-            if (unit.videoUrl && unit.videoUrl.trim() !== '') {
-                iframe.src = unit.videoUrl;
+            const videoLessons = VIDEO_LESSONS_DATA.filter(v => v.unit === unit.id);
+            const initialVideoUrl = (unit.videoUrl && unit.videoUrl.trim() !== '')
+                ? unit.videoUrl
+                : ((videoLessons.find(v => v.videoUrl) || {}).videoUrl || '');
+            if (initialVideoUrl) {
+                iframe.src = initialVideoUrl;
                 iframe.classList.remove('hidden');
                 videoPlaceholder.classList.add('hidden');
             } else {
@@ -830,6 +845,25 @@
                 iframe.classList.add('hidden');
                 videoPlaceholder.classList.remove('hidden');
             }
+
+            // 解説動画・改訂プリントリスト（動画＋プリント2リンク）
+            const videoLessonsContainer = document.getElementById('detailVideoLessons');
+            if (videoLessons.length > 0) {
+                videoLessonsContainer.innerHTML =
+                    `<p class="text-xs font-bold text-slate-500 pt-1">解説動画・改訂プリント（${videoLessons.length}本）</p>` +
+                    videoLessons.map(v => `
+                    <div class="flex flex-wrap items-center gap-2 p-3 rounded-xl border border-slate-200">
+                        <span class="text-xs font-semibold text-slate-700 mr-auto">${v.title}</span>
+                        ${v.videoUrl
+                            ? `<button onclick="playVideoLesson('${v.videoUrl}')" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors"><i class="fa-solid fa-play mr-1.5"></i>動画を見る</button>`
+                            : `<span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-bold">動画準備中</span>`}
+                        <a href="${v.printUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:border-chem-500 hover:text-chem-700 transition-colors"><i class="fa-solid fa-file-pdf mr-1.5 text-red-500"></i>プリント（解答なし）</a>
+                        <a href="${v.answerUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:border-chem-500 hover:text-chem-700 transition-colors"><i class="fa-solid fa-file-pdf mr-1.5 text-red-500"></i>解答・解説付き</a>
+                    </div>`).join('');
+            } else {
+                videoLessonsContainer.innerHTML = '';
+            }
+
 
             // 要点まとめセット
             const keyPointsContainer = document.getElementById('detailKeyPoints');
@@ -1321,17 +1355,6 @@
             { unit: "basic-bond" , name: "No.8 化学結合③ （分子の形、電気陰性度、結合の極性、分子の極性、分子間力）", url: "https://drive.google.com/file/d/1UyOaBWPaKr1GKhRxszFs4LQYIwTXfmQj/view?usp=drivesdk" },
             { unit: "basic-bond" , name: "No.9 化学結合④ （化学結合の分類、結晶の分類、結晶の性質）", url: "https://drive.google.com/file/d/1NicXg1SXSHpMrL1bBlPy4_XaevNVaoE6/view?usp=drivesdk" },
             { unit: "basic-bond" , name: "No.10 化学結合⑤ （結晶の分類）", url: "https://drive.google.com/file/d/11PAjnlj_4RkxmlOCsYawZzUI66ZeFxgO/view?usp=drivesdk" },
-            { unit: "basic-2" , name: "No.11 物質量と化学反応式① （相対質量、原子量、mol）", url: "https://drive.google.com/file/d/1GyhnxaXBSWpnBtehli_YB7aylN-1j9Qa/view?usp=drivesdk" },
-            { unit: "basic-2" , name: "No.12 物質量と化学反応式② （モル質量、分子量、式量）", url: "https://drive.google.com/file/d/1YFGdsmbhmcun3UVFrKvvbBm7Yr-ueK3d/view?usp=drivesdk" },
-            { unit: "basic-2" , name: "No.13 物質量と化学反応式③ （物質量と気体の体積）", url: "https://drive.google.com/file/d/1mlomCkLlgoR5bW0fbS7Kx48sLXHPSo8P/view?usp=drivesdk" },
-            { unit: "basic-2" , name: "No.14 物質量と化学反応式④ （溶液の濃度、気体の密度）", url: "https://drive.google.com/file/d/13bC-cq-dUT814Bghdw-sBD5g3aMfVyuw/view?usp=drivesdk" },
-            { unit: "basic-2" , name: "No.15 物質量と化学反応式⑤ （反応式の係数）", url: "https://drive.google.com/file/d/1927HAT04DBtkeSImb_nHbVo4-oRhJcX0/view?usp=drivesdk" },
-            { unit: "basic-2" , name: "No.16 物質量と化学反応式⑥ （化学反応の量的関係）", url: "https://drive.google.com/file/d/1OBVbC4_Lol1XBV8C9ez0j_uofOnsOdqg/view?usp=drivesdk" },
-            { unit: "basic-3" , name: "No.17 酸と塩基① （酸と塩基の定義、酸・塩基の電離）", url: "https://drive.google.com/file/d/1oD9fK780hXCRipvlKIR6Ty6IDorjqHK7/view?usp=drivesdk" },
-            { unit: "basic-3" , name: "No.18 酸と塩基② （中和反応の反応式、中和反応の量的関係）", url: "https://drive.google.com/file/d/18O3_3xG8lD4OUt7N9eBkh3nKZtIvdiLE/view?usp=drivesdk" },
-            { unit: "basic-3" , name: "No.19 酸と塩基③ （電離度、水素イオン濃度、pH）", url: "https://drive.google.com/file/d/1BQRp_PZER8wUuIXH7a_NehG3X6Uo7OvS/view?usp=drivesdk" },
-            { unit: "basic-3" , name: "No.20 酸と塩基④ （塩の分類）", url: "https://drive.google.com/file/d/1u2JiQtbq1tiglg4TbqBJujOd4tb13Dew/view?usp=drivesdk" },
-            { unit: "basic-3" , name: "No.20 酸と塩基⑤ （pH 指示薬、中和滴定、滴定曲線）", url: "https://drive.google.com/file/d/1_a09i64j1hVvewF4slqTcUlMBM_aBj76/view?usp=drivesdk" },
             { unit: "basic-4" , name: "No.1 酸化還元反応① （化基2 部3 章1 節 酸化・還元の定義、酸化数）", url: "https://drive.google.com/file/d/1-f4p1-6_3X7PSLDnI7zH3UTpwu9yOoY4/view?usp=drivesdk" },
             { unit: "basic-4" , name: "No.2 酸化還元反応② （化基2 部3 章2 節 酸化剤・還元剤のはたらき）", url: "https://drive.google.com/file/d/1rt6au-ItGtbylX2LjFSeNXZPjASivCZF/view?usp=drivesdk" },
             { unit: "basic-4" , name: "No.3 酸化還元反応③ （化基2 部3 章2 節 酸化還元反応の化学反応式・量的関係）", url: "https://drive.google.com/file/d/1cgaFmij30fuVH7QDa6UadeSH9ojpuEM-/view?usp=drivesdk" },
@@ -1416,6 +1439,22 @@
             const unit = UNITS_DATA.find(u => u.id === print.unit);
             if (unit) unit.files.push({ name: print.name, url: print.url, type: 'pdf', kind: 'lesson', hidden: false });
         });
+
+        // 解説動画・改訂プリント（物質量①〜⑥・酸と塩基①〜⑤）。
+        // 酸と塩基④⑤は動画未アップロードのため videoUrl/watchUrl 空欄（準備中表示）。
+        const VIDEO_LESSONS_DATA = [
+            {"unit": "basic-2", "title": "物質量① 相対質量・原子量・mol", "videoUrl": "https://www.youtube.com/embed/rHjHY_oSb3E", "watchUrl": "https://youtu.be/rHjHY_oSb3E", "printUrl": "materials/basic-2/no11-mol-1-print.pdf", "answerUrl": "materials/basic-2/no11-mol-1-answer.pdf"},
+            {"unit": "basic-2", "title": "物質量② モル質量・分子量・式量", "videoUrl": "https://www.youtube.com/embed/CFlRE7-NVYg", "watchUrl": "https://youtu.be/CFlRE7-NVYg", "printUrl": "materials/basic-2/no12-mol-2-print.pdf", "answerUrl": "materials/basic-2/no12-mol-2-answer.pdf"},
+            {"unit": "basic-2", "title": "物質量③ 物質量と気体の体積", "videoUrl": "https://www.youtube.com/embed/2xtpW0Qjmr8", "watchUrl": "https://youtu.be/2xtpW0Qjmr8", "printUrl": "materials/basic-2/no13-mol-3-print.pdf", "answerUrl": "materials/basic-2/no13-mol-3-answer.pdf"},
+            {"unit": "basic-2", "title": "物質量④ 溶液の濃度・気体の密度", "videoUrl": "https://www.youtube.com/embed/cRiavnZMGDk", "watchUrl": "https://youtu.be/cRiavnZMGDk", "printUrl": "materials/basic-2/no14-mol-4-print.pdf", "answerUrl": "materials/basic-2/no14-mol-4-answer.pdf"},
+            {"unit": "basic-2", "title": "物質量⑤ 反応式の係数", "videoUrl": "https://www.youtube.com/embed/5I3RPl1OKY0", "watchUrl": "https://youtu.be/5I3RPl1OKY0", "printUrl": "materials/basic-2/no15-mol-5-print.pdf", "answerUrl": "materials/basic-2/no15-mol-5-answer.pdf"},
+            {"unit": "basic-2", "title": "物質量⑥ 化学反応の量的関係", "videoUrl": "https://www.youtube.com/embed/zarv58Uq9XM", "watchUrl": "https://youtu.be/zarv58Uq9XM", "printUrl": "materials/basic-2/no16-mol-6-print.pdf", "answerUrl": "materials/basic-2/no16-mol-6-answer.pdf"},
+            {"unit": "basic-3", "title": "酸と塩基① 酸と塩基の定義・酸・塩基の電離", "videoUrl": "https://www.youtube.com/embed/3MPfprpQnik", "watchUrl": "https://youtu.be/3MPfprpQnik", "printUrl": "materials/basic-3/no17-acid-base-1-print.pdf", "answerUrl": "materials/basic-3/no17-acid-base-1-answer.pdf"},
+            {"unit": "basic-3", "title": "酸と塩基② 中和反応の反応式・中和反応の量的関係", "videoUrl": "https://www.youtube.com/embed/9X3T6KXjUlA", "watchUrl": "https://youtu.be/9X3T6KXjUlA", "printUrl": "materials/basic-3/no18-acid-base-2-print.pdf", "answerUrl": "materials/basic-3/no18-acid-base-2-answer.pdf"},
+            {"unit": "basic-3", "title": "酸と塩基③ 電離度・水素イオン濃度・pH", "videoUrl": "https://www.youtube.com/embed/rfFRwN9mAGU", "watchUrl": "https://youtu.be/rfFRwN9mAGU", "printUrl": "materials/basic-3/no19-acid-base-3-print.pdf", "answerUrl": "materials/basic-3/no19-acid-base-3-answer.pdf"},
+            {"unit": "basic-3", "title": "酸と塩基④ 塩の分類", "videoUrl": "", "watchUrl": "", "printUrl": "materials/basic-3/no20-acid-base-4-print.pdf", "answerUrl": "materials/basic-3/no20-acid-base-4-answer.pdf"},
+            {"unit": "basic-3", "title": "酸と塩基⑤ pH指示薬・中和滴定・滴定曲線", "videoUrl": "", "watchUrl": "", "printUrl": "materials/basic-3/no20-acid-base-5-print.pdf", "answerUrl": "materials/basic-3/no20-acid-base-5-answer.pdf"}
+        ];
 
         /*
         --------------------------------------------------------------------------

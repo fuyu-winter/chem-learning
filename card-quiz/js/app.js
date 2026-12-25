@@ -188,7 +188,7 @@ function renderKnowledge() {
         <button class="unit-button" data-unit="${u.id}">
           <div class="unit-name">${escapeHtml(u.name)}</div>
           <div class="unit-desc">${escapeHtml(u.description)}</div>
-          <div class="unit-meta">全${u.knowledgeCount}問から10問出題 ・ 初めて正解した問題は15コイン${accuracyBadge("knowledge", u.id)}</div>
+          <div class="unit-meta">全${u.knowledgeCount}問から10問出題 ・ 初正解15コイン・正解済み10コイン ・ 5問連続正解でボーナス10コイン${accuracyBadge("knowledge", u.id)}</div>
         </button>`).join("")}
     </div>
     `;
@@ -474,7 +474,7 @@ async function answerKnowledgeChoice(pos) {
     <p class="quiz-verdict ${result.isCorrect ? "ok" : "ng"}">
       ${result.isCorrect ? "正解！" : "不正解…"}
       ${result.isFirstCorrect ? `初めての正解 +${result.earnedCoins}コイン！` : ""}
-      ${result.isCorrect && !result.isFirstCorrect ? "（正解済みの問題なのでコインなし）" : ""}
+      ${result.isCorrect && !result.isFirstCorrect ? `+${result.earnedCoins}コイン` : ""}
       ${result.bonusCoins ? `連続正解ボーナス +${result.bonusCoins}コイン！` : ""}
     </p>
     <p class="quiz-explanation">${renderFormula(result.explanation || "")}</p>

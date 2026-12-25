@@ -30,7 +30,8 @@ export const RULES = {
   surplusProtons: { N: 1, R: 3, SR: 10, UR: 30 },
   rewardCalcCorrect: 15,
   rewardKnowledgeFirstCorrect: 15,
-  streakBonusKnowledgeEvery: 10,
+  rewardKnowledgeRepeatCorrect: 10,
+  streakBonusKnowledgeEvery: 5,
   streakBonusKnowledgeCoins: 10,
   streakBonusCalcEvery: 5,
   streakBonusCalcCoinsPerLevel: 20,
@@ -210,12 +211,14 @@ class GuestStore {
     if (sess) {
       sess.answeredCount += 1;
       if (result.isCorrect) sess.correctCount += 1;
-      // 知識問題は「初めて正解した問題」だけ15コイン（連続ボーナスは従来通り）
+      // 知識問題は初めて正解15コイン、正解済みでも正解すれば10コイン
       const alreadyCorrect =
         (this.data.correctKnowledgeIds || []).includes(questionId);
       result.isFirstCorrect = result.isCorrect && !alreadyCorrect;
-      result.earnedCoins = result.isFirstCorrect
-        ? RULES.rewardKnowledgeFirstCorrect : 0;
+      result.earnedCoins = !result.isCorrect ? 0
+        : result.isFirstCorrect
+          ? RULES.rewardKnowledgeFirstCorrect
+          : RULES.rewardKnowledgeRepeatCorrect;
       if (result.isFirstCorrect) {
         this.data.correctKnowledgeIds = [
           ...(this.data.correctKnowledgeIds || []), questionId];

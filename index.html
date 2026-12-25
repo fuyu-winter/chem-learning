@@ -495,6 +495,36 @@
             const visibleDrills = DRILLS_DATA.filter(item => !item.hidden);
 
             visibleDrills.forEach(item => {
+                if (item.id === 'drill-card-quiz') {
+                    html += `
+                    <div class="rounded-2xl p-6 card-hover flex flex-col justify-between relative overflow-hidden group border border-cyan-400/50" style="background: radial-gradient(ellipse at 15% 0%, rgba(34,211,238,0.35), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(168,85,247,0.4), transparent 55%), linear-gradient(135deg, #0b1026 0%, #131a3a 55%, #1b1040 100%); box-shadow: 0 8px 32px rgba(34,211,238,0.25), inset 0 0 0 1px rgba(34,211,238,0.15);">
+                        <div>
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-400/15 text-cyan-200 border border-cyan-300/40">${item.category}</span>
+                                    <span class="text-xs font-medium text-slate-200 bg-white/10 px-2 py-0.5 rounded">${item.unitName}</span>
+                                </div>
+                                <span class="text-[10px] font-bold text-amber-900 bg-gradient-to-r from-amber-300 to-yellow-400 px-2.5 py-0.5 rounded-full shadow"><i class="fa-solid fa-star mr-0.5"></i>おすすめ</span>
+                            </div>
+                            <div class="flex items-start space-x-3 mb-2">
+                                <div class="w-10 h-10 rounded-xl bg-cyan-400/15 text-cyan-300 border border-cyan-300/30 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fa-solid ${item.icon || 'fa-gamepad'} text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-extrabold text-white">${item.title}</h3>
+                                </div>
+                            </div>
+                            <p class="text-xs text-cyan-100/80 leading-relaxed mb-5">${item.description}</p>
+                        </div>
+                        <div class="pt-3 border-t border-white/15 flex items-center justify-between">
+                            <span class="text-[11px] text-slate-300 font-medium">ブラウザで即起動</span>
+                            <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-violet-500 hover:from-cyan-400 hover:to-violet-400 text-white text-xs font-bold rounded-xl transition-all shadow-lg shadow-cyan-500/30 flex items-center group-hover:scale-105">
+                                プレイする <i class="fa-solid fa-arrow-up-right-from-square ml-1.5 text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>`;
+                    return;
+                }
                 html += `
                     <div class="bg-white border border-slate-200/90 rounded-2xl p-6 card-hover flex flex-col justify-between shadow-sm relative overflow-hidden group">
                         <div>
@@ -1508,7 +1538,7 @@
                 title: '化学カードクイズ',
                 description: '計算問題と知識問題に答えてコインを貯め、トレーディングカードを集めよう',
                 icon: 'fa-gamepad',
-                url: 'https://fuyu-winter.github.io/chem-learning/card-quiz/',
+                url: 'card-quiz/',
                 badge: 'カード収集',
                 hidden: false
             },

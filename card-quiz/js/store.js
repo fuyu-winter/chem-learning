@@ -197,6 +197,7 @@ class GuestStore {
     this.guestSessions.set(data.session_id, {
       category: "knowledge", subject, unit, pendingCoins: 0,
       bonusCoins: 0, correctCount: 0, answeredCount: 0, claimed: false,
+      firstCorrectIds: [], // 結果画面到達時に correctKnowledgeIds へ移す
     });
     return { sessionId: data.session_id, questions: data.questions };
   }
@@ -219,9 +220,10 @@ class GuestStore {
         : result.isFirstCorrect
           ? RULES.rewardKnowledgeFirstCorrect
           : RULES.rewardKnowledgeRepeatCorrect;
-      if (result.isFirstCorrect) {
-        this.data.correctKnowledgeIds = [
-          ...(this.data.correctKnowledgeIds || []), questionId];
+      // 初正解の記録は結果画面（claimCoins）まで確定しない。
+      // 途中離脱した挑戦では初正解15コインを消費しないため。
+      if (result.isFirstCorrect && sess.firstCorrectIds) {
+        sess.firstCorrectIds.push(questionId);
       }
       sess.bonusCoins += result.bonusCoins;
       sess.pendingCoins += result.earnedCoins + result.bonusCoins;
@@ -288,6 +290,18 @@ class GuestStore {
     if (!sess) throw new Error("セッションが見つかりません");
     if (!sess.claimed) {
       sess.claimed = true;
+      if (sess.category === "knowledge" && sess.firstCorrectIds) {
+        const known = new Set(this.data.correctKnowledgeIds || []);
+        for (const qid of sess.firstCorrectIds) {
+          if (known.has(qid)) {
+            // 別セッションで先に初正解を受け取っていた分は10コインに調整
+            sess.pendingCoins = Math.max(sess.pendingCoins - 5, 0);
+          } else {
+            known.add(qid);
+          }
+        }
+        this.data.correctKnowledgeIds = [...known];
+      }
       this.data.coins += sess.pendingCoins;
       saveGuestData(this.data);
     }

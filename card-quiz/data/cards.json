@@ -1468,7 +1468,8 @@
     },
     "urPackCostProtons": 100,
     "rewardKnowledgeFirstCorrectOnly": true,
-    "rewardKnowledgeFirstCorrect": 15
+    "rewardKnowledgeFirstCorrect": 15,
+    "rewardKnowledgeExamFirstCorrect": 20
   },
   "units": [
     {
@@ -1478,7 +1479,11 @@
       "description": "物質の分類、原子の構造、同位体、気体の性質など",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 47,
+      "knowledgeCounts": {
+        "basic": 27,
+        "exam": 20
+      }
     },
     {
       "id": "bonding",
@@ -1487,7 +1492,11 @@
       "description": "イオン結合・共有結合・金属結合と物質の性質",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 43,
+      "knowledgeCounts": {
+        "basic": 23,
+        "exam": 20
+      }
     },
     {
       "id": "amount",
@@ -1496,7 +1505,11 @@
       "description": "物質量、モル濃度、化学反応式の量的関係",
       "calcAvailable": true,
       "knowledgeAvailable": true,
-      "knowledgeCount": 22
+      "knowledgeCount": 40,
+      "knowledgeCounts": {
+        "basic": 20,
+        "exam": 20
+      }
     },
     {
       "id": "acid-base",
@@ -1505,7 +1518,11 @@
       "description": "酸・塩基の性質、pH、中和と中和滴定",
       "calcAvailable": true,
       "knowledgeAvailable": true,
-      "knowledgeCount": 42
+      "knowledgeCount": 53,
+      "knowledgeCounts": {
+        "basic": 33,
+        "exam": 20
+      }
     },
     {
       "id": "redox",
@@ -1514,7 +1531,11 @@
       "description": "酸化・還元、酸化数、イオン化傾向",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 46,
+      "knowledgeCounts": {
+        "basic": 26,
+        "exam": 20
+      }
     },
     {
       "id": "states-of-matter",
@@ -1523,7 +1544,11 @@
       "description": "状態変化と熱運動、粒子間力、結晶の種類と単位格子（1章1〜2節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 40,
+      "knowledgeCounts": {
+        "basic": 20,
+        "exam": 20
+      }
     },
     {
       "id": "gas-and-solution",
@@ -1532,7 +1557,11 @@
       "description": "気体の法則、溶解度、希薄溶液の性質、コロイド（1章3〜4節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 40,
+      "knowledgeCounts": {
+        "basic": 20,
+        "exam": 20
+      }
     },
     {
       "id": "reaction-energy",
@@ -1541,7 +1570,11 @@
       "description": "エンタルピー変化、電池・電気分解のしくみ（2章1〜2節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 40,
+      "knowledgeCounts": {
+        "basic": 20,
+        "exam": 20
+      }
     },
     {
       "id": "rate-and-equilibrium",
@@ -1550,7 +1583,11 @@
       "description": "触媒、平衡移動、緩衝液（2章3〜4節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 40,
+      "knowledgeCounts": {
+        "basic": 20,
+        "exam": 20
+      }
     },
     {
       "id": "nonmetals",
@@ -1559,7 +1596,11 @@
       "description": "ハロゲン、酸素・硫黄、窒素・リンなどの性質と製法（3章1〜2節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 46
+      "knowledgeCount": 46,
+      "knowledgeCounts": {
+        "basic": 26,
+        "exam": 20
+      }
     },
     {
       "id": "metals",
@@ -1568,7 +1609,11 @@
       "description": "炎色反応、沈殿・錯イオンの色、金属イオンの分離（3章3〜4節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 45
+      "knowledgeCount": 45,
+      "knowledgeCounts": {
+        "basic": 21,
+        "exam": 24
+      }
     },
     {
       "id": "aliphatic",
@@ -1577,7 +1622,11 @@
       "description": "官能基の性質・検出反応、異性体（4章1〜3節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 40
+      "knowledgeCount": 51,
+      "knowledgeCounts": {
+        "basic": 31,
+        "exam": 20
+      }
     },
     {
       "id": "aromatic",
@@ -1586,7 +1635,11 @@
       "description": "ベンゼン、フェノール、アニリン、ジアゾ化（4章4節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 30
+      "knowledgeCount": 40,
+      "knowledgeCounts": {
+        "basic": 20,
+        "exam": 20
+      }
     },
     {
       "id": "polymers",
@@ -1595,7 +1648,11 @@
       "description": "糖類・タンパク質、合成繊維・プラスチック（5章）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 40
+      "knowledgeCount": 41,
+      "knowledgeCounts": {
+        "basic": 21,
+        "exam": 20
+      }
     }
   ],
   "calcThemes": [

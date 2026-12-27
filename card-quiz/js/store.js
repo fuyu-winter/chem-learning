@@ -29,8 +29,9 @@ export const RULES = {
   rarityRates: { N: 60, R: 28, SR: 10, UR: 2 },
   surplusProtons: { N: 1, R: 3, SR: 10, UR: 30 },
   rewardCalcCorrect: 15,
-  rewardKnowledgeFirstCorrect: 15,
-  rewardKnowledgeRepeatCorrect: 10,
+  rewardKnowledgeFirstCorrect: 15,       // 日常学習用（基礎）の初正解
+  rewardKnowledgeExamFirstCorrect: 20,   // 入試対策用（入試）の初正解
+  rewardKnowledgeRepeatCorrect: 10,      // 正解済み（両レベル）
   streakBonusKnowledgeEvery: 5,
   streakBonusKnowledgeCoins: 10,
   streakBonusCalcEvery: 5,
@@ -99,11 +100,13 @@ function pickRandom(list) {
 function guestAccuracyByUnit(history) {
   const groups = new Map();
   for (const a of history) {
-    const key = [a.category, a.subject || "", a.unit, a.level || ""].join("|");
+    const key = [a.category, a.subject || "", a.unit, a.level || "",
+      a.knowledgeLevel || ""].join("|");
     if (!groups.has(key)) {
       groups.set(key, {
         category: a.category, subject: a.subject || null,
-        unit: a.unit, level: a.level || null, entries: [],
+        unit: a.unit, level: a.level || null,
+        knowledge_level: a.knowledgeLevel || null, entries: [],
       });
     }
     groups.get(key).entries.push(a.isCorrect);
@@ -112,6 +115,7 @@ function guestAccuracyByUnit(history) {
     const recent = g.entries.slice(-20);
     return {
       category: g.category, subject: g.subject, unit: g.unit, level: g.level,
+      knowledge_level: g.knowledge_level,
       answered: recent.length,
       correct: recent.filter(Boolean).length,
     };
@@ -189,13 +193,15 @@ class GuestStore {
   // --- クイズ（ゲスト） ---
   // 知識問題は正解をブラウザに置かないため、匿名RPCでサーバーに問い合わせる。
   // 計算問題はブラウザ側で生成・判定する（自分のデータのみのため）。
-  async startKnowledge(subject, unit) {
+  async startKnowledge(subject, unit, level = "basic") {
     const { data, error } = await getSupabase().rpc(
-      "start_guest_knowledge_quiz", { p_subject: subject, p_unit: unit });
+      "start_guest_knowledge_quiz",
+      { p_subject: subject, p_unit: unit, p_level: level });
     if (error) throw error;
     this.guestSessions ??= new Map();
     this.guestSessions.set(data.session_id, {
-      category: "knowledge", subject, unit, pendingCoins: 0,
+      category: "knowledge", subject, unit, knowledgeLevel: level,
+      pendingCoins: 0,
       bonusCoins: 0, correctCount: 0, answeredCount: 0, claimed: false,
       firstCorrectIds: [], // 結果画面到達時に correctKnowledgeIds へ移す
     });
@@ -212,23 +218,30 @@ class GuestStore {
     if (sess) {
       sess.answeredCount += 1;
       if (result.isCorrect) sess.correctCount += 1;
-      // 知識問題は初めて正解15コイン、正解済みでも正解すれば10コイン
+      // 初正解は日常学習用15・入試対策用20コイン、正解済みは10コイン
       const alreadyCorrect =
         (this.data.correctKnowledgeIds || []).includes(questionId);
       result.isFirstCorrect = result.isCorrect && !alreadyCorrect;
+      const firstCoins = sess.knowledgeLevel === "exam"
+        ? RULES.rewardKnowledgeExamFirstCorrect
+        : RULES.rewardKnowledgeFirstCorrect;
       result.earnedCoins = !result.isCorrect ? 0
         : result.isFirstCorrect
-          ? RULES.rewardKnowledgeFirstCorrect
+          ? firstCoins
           : RULES.rewardKnowledgeRepeatCorrect;
       // 初正解の記録は結果画面（claimCoins）まで確定しない。
-      // 途中離脱した挑戦では初正解15コインを消費しないため。
+      // 途中離脱した挑戦では初正解を消費しないため。
       if (result.isFirstCorrect && sess.firstCorrectIds) {
-        sess.firstCorrectIds.push(questionId);
+        sess.firstCorrectIds.push({
+          id: questionId,
+          adjust: firstCoins - RULES.rewardKnowledgeRepeatCorrect,
+        });
       }
       sess.bonusCoins += result.bonusCoins;
       sess.pendingCoins += result.earnedCoins + result.bonusCoins;
       this.recordAnswer({
         category: "knowledge", subject: sess.subject, unit: sess.unit,
+        knowledgeLevel: sess.knowledgeLevel || "basic",
         questionId, isCorrect: result.isCorrect,
       });
     }
@@ -292,10 +305,13 @@ class GuestStore {
       sess.claimed = true;
       if (sess.category === "knowledge" && sess.firstCorrectIds) {
         const known = new Set(this.data.correctKnowledgeIds || []);
-        for (const qid of sess.firstCorrectIds) {
+        for (const entry of sess.firstCorrectIds) {
+          // 旧形式（ID文字列）にも対応する
+          const qid = typeof entry === "string" ? entry : entry.id;
+          const adjust = typeof entry === "string" ? 5 : entry.adjust;
           if (known.has(qid)) {
             // 別セッションで先に初正解を受け取っていた分は10コインに調整
-            sess.pendingCoins = Math.max(sess.pendingCoins - 5, 0);
+            sess.pendingCoins = Math.max(sess.pendingCoins - adjust, 0);
           } else {
             known.add(qid);
           }
@@ -372,9 +388,10 @@ class UserStore {
 
   // --- クイズ（ログイン） ---
   // 知識問題はRPC、計算問題はEdge Function（calc-quiz）で生成・判定する。
-  async startKnowledge(subject, unit) {
+  async startKnowledge(subject, unit, level = "basic") {
     const { data, error } = await this.client.rpc(
-      "start_knowledge_quiz", { p_subject: subject, p_unit: unit });
+      "start_knowledge_quiz",
+      { p_subject: subject, p_unit: unit, p_level: level });
     if (error) throw error;
     return { sessionId: data.session_id, questions: data.questions };
   }

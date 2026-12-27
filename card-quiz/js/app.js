@@ -1,5 +1,6 @@
 // 画面遷移（フェーズ2）。
-// ホーム / 計算問題（テーマ→レベル→出題）/ 知識問題（単元→出題）/
+// ホーム / 計算問題（テーマ→レベル→出題）/
+// 知識問題（日常学習用）・入試対策→知識問題（入試対策用）（単元→出題）/
 // ガチャ / コレクション（カード詳細付き）。
 
 import {
@@ -54,16 +55,17 @@ function accuracyText() {
 }
 
 // 単元/テーマ・レベル別の直近20問正答率
-function unitAccuracy(category, unit, level = null) {
+function unitAccuracy(category, unit, level = null, knowledgeLevel = null) {
   const row = (state.accuracyByUnit || []).find((r) =>
     r.category === category && r.unit === unit &&
-    (level === null || r.level === level));
+    (level === null || r.level === level) &&
+    (knowledgeLevel === null || r.knowledge_level === knowledgeLevel));
   if (!row || !row.answered) return null;
   return Math.round((row.correct / row.answered) * 100);
 }
 
-function accuracyBadge(category, unit, level = null) {
-  const pct = unitAccuracy(category, unit, level);
+function accuracyBadge(category, unit, level = null, knowledgeLevel = null) {
+  const pct = unitAccuracy(category, unit, level, knowledgeLevel);
   return pct === null ? "" : ` ・ 正答率 ${pct}%（直近20問）`;
 }
 
@@ -104,8 +106,12 @@ function renderHome() {
         <span class="menu-desc">物質量・濃度・量的関係・酸と塩基（レベル1〜3）</span>
       </button>
       <button class="menu-button menu-knowledge" data-go="knowledge">
-        <span class="menu-title">知識問題</span>
-        <span class="menu-desc">化学基礎・化学の単元別クイズ（10問）</span>
+        <span class="menu-title">知識問題（日常学習用）</span>
+        <span class="menu-desc">まずはここから。教科書の基本を単元別に確認（10問）</span>
+      </button>
+      <button class="menu-button menu-exam" data-go="exam">
+        <span class="menu-title">入試対策</span>
+        <span class="menu-desc">共通テスト等を見据えた知識整理はこちら</span>
       </button>
       <button class="menu-button menu-gacha" data-go="gacha">
         <span class="menu-title">ガチャ</span>
@@ -173,12 +179,18 @@ function renderCalc() {
   });
 }
 
-// ---------- 知識問題単元選択 ----------
+// ---------- 知識問題単元選択（日常学習用 / 入試対策用） ----------
 let knowledgeSubject = "basic";
-function renderKnowledge() {
+const KNOWLEDGE_LEVELS = {
+  basic: { label: "日常学習用", firstCoins: RULES.rewardKnowledgeFirstCorrect },
+  exam: { label: "入試対策用", firstCoins: RULES.rewardKnowledgeExamFirstCorrect },
+};
+
+function renderKnowledge(level = "basic") {
+  const info = KNOWLEDGE_LEVELS[level];
   const units = catalog.units.filter((u) => u.subject === knowledgeSubject);
   appEl.innerHTML = `
-    <h2 class="screen-title">知識問題</h2>
+    <h2 class="screen-title">知識問題（${info.label}）</h2>
     <div class="tab-row">
       <button class="tab-button ${knowledgeSubject === "basic" ? "active" : ""}" data-subject="basic">化学基礎</button>
       <button class="tab-button ${knowledgeSubject === "chemistry" ? "active" : ""}" data-subject="chemistry">化学</button>
@@ -188,20 +200,37 @@ function renderKnowledge() {
         <button class="unit-button" data-unit="${u.id}">
           <div class="unit-name">${escapeHtml(u.name)}</div>
           <div class="unit-desc">${escapeHtml(u.description)}</div>
-          <div class="unit-meta">全${u.knowledgeCount}問から10問出題 ・ 初正解15コイン・正解済み10コイン ・ 5問連続正解でボーナス10コイン${accuracyBadge("knowledge", u.id)}</div>
+          <div class="unit-meta">全${u.knowledgeCounts?.[level] ?? u.knowledgeCount}問から10問出題 ・ 初正解${info.firstCoins}コイン・正解済み10コイン ・ 5問連続正解でボーナス10コイン${accuracyBadge("knowledge", u.id, null, level)}</div>
         </button>`).join("")}
     </div>
+    ${level === "exam" ? `<p><button class="ghost-button" id="exam-back">入試対策に戻る</button></p>` : ""}
     `;
   appEl.querySelectorAll("[data-unit]").forEach((btn) =>
     btn.addEventListener("click", () => {
       const unit = catalog.units.find((u) => u.id === btn.dataset.unit);
-      startKnowledgeQuiz(unit);
+      startKnowledgeQuiz(unit, level);
     }));
   appEl.querySelectorAll("[data-subject]").forEach((btn) =>
     btn.addEventListener("click", () => {
       knowledgeSubject = btn.dataset.subject;
-      renderKnowledge();
+      renderKnowledge(level);
     }));
+  document.getElementById("exam-back")?.addEventListener("click", () =>
+    navigate("exam"));
+}
+
+// ---------- 入試対策（入口画面。今は知識問題のみ、将来拡張用） ----------
+function renderExam() {
+  appEl.innerHTML = `
+    <h2 class="screen-title">入試対策</h2>
+    <section class="menu-grid">
+      <button class="menu-button menu-exam" id="exam-knowledge">
+        <span class="menu-title">知識問題（入試対策用）</span>
+        <span class="menu-desc">共通テスト等を見据えた知識整理。正誤判定や知識の組み合わせ（10問）</span>
+      </button>
+    </section>`;
+  document.getElementById("exam-knowledge").addEventListener("click", () =>
+    navigate("knowledge-exam"));
 }
 
 // ---------- ガチャ ----------
@@ -407,15 +436,17 @@ function quizHeaderHtml() {
     <div class="progress-bar"><div style="width:${(quiz.index / total) * 100}%"></div></div>`;
 }
 
-async function startKnowledgeQuiz(unit) {
+async function startKnowledgeQuiz(unit, level = "basic") {
   appEl.innerHTML = `<p class="loading">問題を用意しています…</p>`;
   try {
-    const { sessionId, questions } = await store.startKnowledge(unit.subject, unit.id);
+    const { sessionId, questions } =
+      await store.startKnowledge(unit.subject, unit.id, level);
     quiz = {
-      kind: "knowledge", title: `知識問題：${unit.name}`,
+      kind: "knowledge",
+      title: `知識問題（${KNOWLEDGE_LEVELS[level].label}）：${unit.name}`,
       sessionId, questions, index: 0, streak: 0,
       pendingCoins: 0, bonusCoins: 0, correctCount: 0,
-      retry: () => startKnowledgeQuiz(unit),
+      retry: () => startKnowledgeQuiz(unit, level),
     };
     renderKnowledgeQuestion();
   } catch (e) {
@@ -623,7 +654,7 @@ async function renderQuizResult() {
   const total = quiz.questions.length;
   const baseCoins = claim.earnedCoins - claim.bonusCoins;
   appEl.innerHTML = `
-    <h2 class="screen-title">結果</h2>
+    <h2 class="screen-title">結果：${escapeHtml(quiz.title)}</h2>
     <section class="card-panel" style="text-align:center">
       <p class="result-score">${claim.correctCount} / ${total} 問正解</p>
       <div class="result-breakdown">
@@ -941,7 +972,9 @@ async function renderTeacherStudent(userId) {
 const SCREENS = {
   home: renderHome,
   calc: renderCalc,
-  knowledge: renderKnowledge,
+  knowledge: () => renderKnowledge("basic"),
+  exam: renderExam,
+  "knowledge-exam": () => renderKnowledge("exam"),
   gacha: () => renderGacha(),
   collection: renderCollection,
   teacher: renderTeacher,

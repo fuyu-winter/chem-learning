@@ -114,11 +114,18 @@
                         <i class="fa-solid fa-circle-xmark"></i>
                     </button>
                 </div>
+                <a href="https://www.youtube.com/@koukou-kagaku-navi" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-2 px-3 sm:px-4 py-2 rounded-full bg-red-500 text-white text-xs sm:text-sm font-bold hover:bg-red-600 transition-colors shadow-sm">
+                    <i class="fa-brands fa-youtube text-base"></i><span class="hidden sm:inline">YouTubeチャンネル</span><span class="sm:hidden">YouTube</span>
+                </a>
             </div>
 
             <!-- 階層1: メインタブナビゲーション -->
             <nav class="flex space-x-2 border-t border-slate-100 overflow-x-auto no-scrollbar pt-1">
-                <button id="tab-basic-training" onclick="switchTab('basic-training')" class="tab-btn active px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
+                <button id="tab-top" onclick="switchTab('top')" class="tab-btn active px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
+                    <i class="fa-solid fa-house text-red-500"></i>
+                    <span>TOP</span>
+                </button>
+                <button id="tab-basic-training" onclick="switchTab('basic-training')" class="tab-btn px-5 py-3 text-sm font-semibold text-slate-600 border-b-2 border-transparent hover:text-chem-600 transition-colors flex items-center space-x-2 whitespace-nowrap">
                     <i class="fa-solid fa-gamepad text-emerald-500"></i>
                     <span>基礎特訓</span>
                 </button>
@@ -275,8 +282,27 @@
             </div>
         </section>
 
+        <!-- TOPタブ -->
+        <section id="view-top" class="tab-content">
+            <div class="bg-gradient-to-r from-chem-700 to-teal-700 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-md">
+                <div class="max-w-2xl">
+                    <span class="px-3 py-1 bg-white/15 text-white border border-white/25 text-xs font-semibold rounded-full uppercase tracking-wider">高校化学ナビ</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold mt-3 mb-2">すき間時間に、化学を少しずつ</h2>
+                    <p class="text-chem-50 text-sm leading-relaxed">ショート動画で要点を復習して、カードクイズで知識をチェックしよう。詳しく学びたい単元は各タブからどうぞ。</p>
+                </div>
+            </div>
+            <div class="mb-8">
+                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-solid fa-bolt text-amber-500 mr-2"></i>30秒で復習<span class="ml-2 text-xs font-medium text-slate-500">すき間時間にショート動画</span></h3>
+                <div id="shorts-strip" class="flex gap-3 overflow-x-auto pb-2"></div>
+            </div>
+            <div class="mb-8">
+                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-solid fa-gamepad text-emerald-500 mr-2"></i>おすすめアプリ</h3>
+                <div id="top-card-quiz" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
         <!-- タブ5: 基礎特訓 (Webアプリリンク集) -->
-        <section id="view-basic-training" class="tab-content">
+        <section id="view-basic-training" class="tab-content hidden">
             <div class="bg-gradient-to-r from-emerald-600 to-teal-800 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-md">
                 <div class="max-w-2xl">
                     <span class="px-3 py-1 bg-emerald-500/30 text-emerald-100 border border-emerald-400/30 text-xs font-semibold rounded-full uppercase tracking-wider">インタラクティブ学習</span>
@@ -316,7 +342,8 @@
                         <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center">
                             <i class="fa-solid fa-circle-play text-red-500 mr-2 text-lg"></i> 解説授業動画
                         </h3>
-                        <div class="aspect-video w-full bg-slate-900 rounded-xl overflow-hidden relative shadow-inner">
+                        <div class="flex flex-col md:flex-row gap-4">
+                        <div class="aspect-video flex-1 min-w-0 bg-slate-900 rounded-xl overflow-hidden relative shadow-inner">
                             <iframe id="detailVideoIframe" class="w-full h-full hidden" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                             <div id="detailVideoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-chem-50 text-center px-6">
                                 <div class="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center text-chem-600 mb-3">
@@ -325,6 +352,8 @@
                                 <p class="text-base font-bold text-slate-700">動画準備中</p>
                                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">この単元の解説動画は準備中です。<br>要点まとめと配布資料から学習を進めよう。</p>
                             </div>
+                        </div>
+                        <div id="detailRelatedShorts" class="md:w-52 shrink-0"></div>
                         </div>
                         <div id="detailVideoLessons" class="mt-4 space-y-3"></div>
                     </div>
@@ -397,7 +426,8 @@
             renderExercisePrints();
             renderExamPrints();
             renderDrillsGrid();
-            switchTab('basic-training');
+            renderShortsStrip();
+            switchTab('top');
             renderMath();
         });
 
@@ -444,6 +474,10 @@
                 const exView = document.getElementById('view-exercises');
                 if (exView) exView.classList.remove('hidden');
                 updateBreadcrumb('演習');
+            } else if (tabId === 'top') {
+                const topView = document.getElementById('view-top');
+                if (topView) topView.classList.remove('hidden');
+                updateBreadcrumb('TOP');
             } else if (tabId === 'basic-training') {
                 const drillView = document.getElementById('view-basic-training');
                 if (drillView) drillView.classList.remove('hidden');
@@ -493,11 +527,12 @@
             if (!grid) return;
 
             let html = '';
+            let cardQuizHtml = '';
             const visibleDrills = DRILLS_DATA.filter(item => !item.hidden);
 
             visibleDrills.forEach(item => {
                 if (item.id === 'drill-card-quiz') {
-                    html += `
+                    cardQuizHtml = `
                     <div class="rounded-2xl p-6 card-hover flex flex-col justify-between relative overflow-hidden group border border-cyan-400/50" style="background: radial-gradient(ellipse at 15% 0%, rgba(34,211,238,0.35), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(168,85,247,0.4), transparent 55%), linear-gradient(135deg, #0b1026 0%, #131a3a 55%, #1b1040 100%); box-shadow: 0 8px 32px rgba(34,211,238,0.25), inset 0 0 0 1px rgba(34,211,238,0.15);">
                         <div>
                             <div class="flex items-center justify-between mb-3">
@@ -524,6 +559,7 @@
                             </a>
                         </div>
                     </div>`;
+                    html += cardQuizHtml;
                     return;
                 }
                 html += `
@@ -569,6 +605,8 @@
             }
 
             grid.innerHTML = html;
+            const topCardQuiz = document.getElementById('top-card-quiz');
+            if (topCardQuiz) topCardQuiz.innerHTML = cardQuizHtml;
         }
 
         // 教材がPDFかどうか（type指定、またはURLの拡張子で判定）
@@ -798,13 +836,14 @@
         }
 
         // 階層3: 単元詳細画面を開く
-        function playVideoLesson(videoUrl) {
+        function playVideoLesson(videoUrl, lessonKey) {
             if (!videoUrl) return;
             const iframe = document.getElementById('detailVideoIframe');
             const videoPlaceholder = document.getElementById('detailVideoPlaceholder');
             iframe.src = videoUrl;
             iframe.classList.remove('hidden');
             videoPlaceholder.classList.add('hidden');
+            renderRelatedShorts(lessonKey);
             iframe.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
@@ -846,6 +885,8 @@
                 videoPlaceholder.classList.remove('hidden');
             }
 
+            renderRelatedShorts((videoLessons.find(v => v.videoUrl === initialVideoUrl) || {}).lessonKey);
+
             // 解説動画・改訂プリントリスト（動画＋プリント2リンク）
             const videoLessonsContainer = document.getElementById('detailVideoLessons');
             if (videoLessons.length > 0) {
@@ -855,10 +896,11 @@
                     <div class="flex flex-wrap items-center gap-2 p-3 rounded-xl border border-slate-200">
                         <span class="text-xs font-semibold text-slate-700 mr-auto">${v.title}</span>
                         ${v.videoUrl
-                            ? `<button onclick="playVideoLesson('${v.videoUrl}')" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors"><i class="fa-solid fa-play mr-1.5"></i>動画を見る</button>`
+                            ? `<button onclick="playVideoLesson('${v.videoUrl}', '${v.lessonKey || ''}')" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors"><i class="fa-solid fa-play mr-1.5"></i>動画を見る</button>`
                             : `<span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-bold">動画準備中</span>`}
                         <a href="${v.printUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:border-chem-500 hover:text-chem-700 transition-colors"><i class="fa-solid fa-file-pdf mr-1.5 text-red-500"></i>プリント（解答なし）</a>
                         <a href="${v.answerUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold hover:border-chem-500 hover:text-chem-700 transition-colors"><i class="fa-solid fa-file-pdf mr-1.5 text-red-500"></i>解答・解説付き</a>
+                        ${v.comicUrl && v.comicPublic ? `<a href="${v.comicUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-400 text-amber-950 text-xs font-bold hover:bg-amber-300 transition-colors"><i class="fa-solid fa-bolt mr-1.5"></i>1分で解説！</a>` : ''}
                     </div>`).join('');
             } else {
                 videoLessonsContainer.innerHTML = '';
@@ -1440,15 +1482,47 @@
             if (unit) unit.files.push({ name: print.name, url: print.url, type: 'pdf', kind: 'lesson', hidden: false });
         });
 
+        // ショート動画（公開済みのみ表示。限定公開は公開後に public:true へ）
+        const SHORTS_DATA = [
+            {"lessonKey":"mol-1","label":"物質量①","title":"molがわからない人へ","id":"dI5g8p0JsjE","public":true},
+            {"lessonKey":"mol-2","label":"物質量②","title":"モル質量の求め方","id":"ZeHvAzsdlRo","public":true},
+            {"lessonKey":"mol-2","label":"物質量②","title":"分子量の求め方｜水H₂Oが18になる理由","id":"d579zDUSD9A","public":true},
+            {"lessonKey":"mol-3","label":"物質量③","title":"気体3molは何L？","id":"Y5p_1PKeFDM","public":false},
+            {"lessonKey":"mol-4","label":"物質量④","title":"モル濃度の落とし穴","id":"cd_MvXm3SOY","public":false},
+            {"lessonKey":"mol-5","label":"物質量⑤","title":"化学反応式の係数のそろえ方","id":"sB2N6GQHjPg","public":false}
+        ];
+        function shortCardHtml(sh, small) {
+            const w = small ? 'w-24' : 'w-32 sm:w-36';
+            return `<a href="https://youtube.com/shorts/${sh.id}" target="_blank" rel="noopener noreferrer" class="${w} shrink-0 group">
+                <div class="aspect-[9/16] rounded-xl overflow-hidden bg-slate-900 relative shadow-sm">
+                    <img src="https://i.ytimg.com/vi/${sh.id}/hqdefault.jpg" alt="${sh.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                    <span class="absolute inset-0 flex items-center justify-center"><span class="w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center"><i class="fa-solid fa-play text-xs"></i></span></span>
+                    <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold">${sh.label}</span>
+                </div>
+                <p class="mt-1.5 text-[11px] font-semibold text-slate-700 leading-snug">${sh.title}</p>
+            </a>`;
+        }
+        function renderShortsStrip() {
+            const el = document.getElementById('shorts-strip');
+            if (el) el.innerHTML = SHORTS_DATA.filter(sh => sh.public).map(sh => shortCardHtml(sh, false)).join('');
+        }
+        function renderRelatedShorts(lessonKey) {
+            const el = document.getElementById('detailRelatedShorts');
+            if (!el) return;
+            const list = SHORTS_DATA.filter(sh => sh.public && sh.lessonKey === lessonKey);
+            el.classList.toggle('hidden', !list.length);
+            el.innerHTML = list.length ? `<p class="text-xs font-bold text-slate-500 mb-2"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>この単元のショート動画</p><div class="flex md:grid md:grid-cols-2 gap-3 overflow-x-auto pb-1">${list.map(sh => shortCardHtml(sh, true)).join('')}</div>` : '';
+        }
+
         // 解説動画・改訂プリント（物質量①〜⑥・酸と塩基①〜⑤）。
         // 酸と塩基④⑤は動画未アップロードのため videoUrl/watchUrl 空欄（準備中表示）。
         const VIDEO_LESSONS_DATA = [
-            {"unit": "basic-2", "title": "物質量① 相対質量・原子量・mol", "videoUrl": "https://www.youtube.com/embed/hS_Sz51GJcg", "watchUrl": "https://youtu.be/hS_Sz51GJcg", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no11-mol-1-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no11-mol-1-answer.pdf"},
-            {"unit": "basic-2", "title": "物質量② モル質量・分子量・式量", "videoUrl": "https://www.youtube.com/embed/rcLDF6yAbKg", "watchUrl": "https://youtu.be/rcLDF6yAbKg", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no12-mol-2-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no12-mol-2-answer.pdf"},
-            {"unit": "basic-2", "title": "物質量③ 物質量と気体の体積", "videoUrl": "https://www.youtube.com/embed/qvn9fdtB7-o", "watchUrl": "https://youtu.be/qvn9fdtB7-o", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no13-mol-3-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no13-mol-3-answer.pdf"},
-            {"unit": "basic-2", "title": "物質量④ 溶液の濃度・気体の密度", "videoUrl": "https://www.youtube.com/embed/1nZdCJ-h_CI", "watchUrl": "https://youtu.be/1nZdCJ-h_CI", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no14-mol-4-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no14-mol-4-answer.pdf"},
-            {"unit": "basic-2", "title": "物質量⑤ 反応式の係数", "videoUrl": "https://www.youtube.com/embed/Gnv9v_TQ7Ok", "watchUrl": "https://youtu.be/Gnv9v_TQ7Ok", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no15-mol-5-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no15-mol-5-answer.pdf"},
-            {"unit": "basic-2", "title": "物質量⑥ 化学反応の量的関係", "videoUrl": "https://www.youtube.com/embed/niRXDNwS08U", "watchUrl": "https://youtu.be/niRXDNwS08U", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no16-mol-6-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no16-mol-6-answer.pdf"},
+            {"unit": "basic-2", "title": "物質量① 相対質量・原子量・mol", "videoUrl": "https://www.youtube.com/embed/hS_Sz51GJcg", "watchUrl": "https://youtu.be/hS_Sz51GJcg", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no11-mol-1-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no11-mol-1-answer.pdf", "lessonKey":"mol-1", "comicUrl":"https://youtu.be/9dmJIl9V26A", "comicPublic":false},
+            {"unit": "basic-2", "title": "物質量② モル質量・分子量・式量", "videoUrl": "https://www.youtube.com/embed/rcLDF6yAbKg", "watchUrl": "https://youtu.be/rcLDF6yAbKg", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no12-mol-2-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no12-mol-2-answer.pdf", "lessonKey":"mol-2", "comicUrl":"https://youtu.be/xxpmOtfxxzU", "comicPublic":false},
+            {"unit": "basic-2", "title": "物質量③ 物質量と気体の体積", "videoUrl": "https://www.youtube.com/embed/qvn9fdtB7-o", "watchUrl": "https://youtu.be/qvn9fdtB7-o", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no13-mol-3-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no13-mol-3-answer.pdf", "lessonKey":"mol-3", "comicUrl":"https://youtu.be/fvR_2KTv310", "comicPublic":false},
+            {"unit": "basic-2", "title": "物質量④ 溶液の濃度・気体の密度", "videoUrl": "https://www.youtube.com/embed/1nZdCJ-h_CI", "watchUrl": "https://youtu.be/1nZdCJ-h_CI", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no14-mol-4-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no14-mol-4-answer.pdf", "lessonKey":"mol-4", "comicUrl":"https://youtu.be/9XblpsS2axI", "comicPublic":false},
+            {"unit": "basic-2", "title": "物質量⑤ 反応式の係数", "videoUrl": "https://www.youtube.com/embed/Gnv9v_TQ7Ok", "watchUrl": "https://youtu.be/Gnv9v_TQ7Ok", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no15-mol-5-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no15-mol-5-answer.pdf", "lessonKey":"mol-5"},
+            {"unit": "basic-2", "title": "物質量⑥ 化学反応の量的関係", "videoUrl": "https://www.youtube.com/embed/niRXDNwS08U", "watchUrl": "https://youtu.be/niRXDNwS08U", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no16-mol-6-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/no16-mol-6-answer.pdf", "lessonKey":"mol-6"},
             {"unit": "basic-3", "title": "酸と塩基① 酸と塩基の定義・酸・塩基の電離", "videoUrl": "https://www.youtube.com/embed/3MPfprpQnik", "watchUrl": "https://youtu.be/3MPfprpQnik", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/no17-acid-base-1-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/no17-acid-base-1-answer.pdf"},
             {"unit": "basic-3", "title": "酸と塩基② 中和反応の反応式・中和反応の量的関係", "videoUrl": "https://www.youtube.com/embed/9X3T6KXjUlA", "watchUrl": "https://youtu.be/9X3T6KXjUlA", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/no18-acid-base-2-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/no18-acid-base-2-answer.pdf"},
             {"unit": "basic-3", "title": "酸と塩基③ 電離度・水素イオン濃度・pH", "videoUrl": "https://www.youtube.com/embed/rfFRwN9mAGU", "watchUrl": "https://youtu.be/rfFRwN9mAGU", "printUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/no19-acid-base-3-print.pdf", "answerUrl": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/no19-acid-base-3-answer.pdf"},

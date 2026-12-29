@@ -69,6 +69,79 @@ function accuracyBadge(category, unit, level = null, knowledgeLevel = null) {
   return pct === null ? "" : ` ・ 正答率 ${pct}%（直近20問）`;
 }
 
+
+// ---------- PWA（ホーム画面追加・オフライン起動） ----------
+const INSTALL_DISMISSED_KEY = "chem-card-quiz:pwa-install-dismissed:v1";
+let deferredInstallPrompt = null;
+
+function isStandaloneApp() {
+  return window.matchMedia?.("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+}
+function installHintDismissed() {
+  try { return localStorage.getItem(INSTALL_DISMISSED_KEY) === "1"; }
+  catch { return false; }
+}
+function dismissInstallHint() {
+  try { localStorage.setItem(INSTALL_DISMISSED_KEY, "1"); } catch {}
+}
+function isIosSafari() {
+  const ua = navigator.userAgent || "";
+  const isIos = /iPhone|iPad|iPod/.test(ua) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return isIos && !/CriOS|FxiOS|EdgiOS/.test(ua);
+}
+function installHintHtml() {
+  if (isStandaloneApp() || installHintDismissed()) return "";
+  let body;
+  if (deferredInstallPrompt) {
+    body = `<span>ホーム画面に追加すると、アプリのようにすぐ開けます。</span>
+      <button class="install-button" id="install-btn">ホーム画面に追加</button>`;
+  } else if (isIosSafari()) {
+    body = `<span>ホーム画面に追加するには、Safariの共有ボタンから「ホーム画面に追加」を選んでください。</span>`;
+  } else {
+    body = `<span>ブラウザのメニューから「ホーム画面に追加」すると、アプリのようにすぐ開けます。</span>`;
+  }
+  return `<section class="install-hint" aria-label="ホーム画面への追加案内">
+    ${body}
+    <button class="install-close" id="install-close" aria-label="案内を閉じる">×</button>
+  </section>`;
+}
+function bindInstallHint() {
+  document.getElementById("install-close")?.addEventListener("click", () => {
+    dismissInstallHint();
+    if (currentScreen === "home") renderHome();
+  });
+  document.getElementById("install-btn")?.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) return;
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === "accepted") dismissInstallHint();
+    } catch {}
+    if (currentScreen === "home") renderHome();
+  });
+}
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (currentScreen === "home" && store && catalog) renderHome();
+});
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  dismissInstallHint();
+  if (currentScreen === "home" && store && catalog) renderHome();
+});
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+      // 登録できなくても通常のWebアプリとしてそのまま動く
+    });
+  });
+}
+
 // ---------- ホーム ----------
 function renderHome() {
   const isGuest = store.mode === "guest";

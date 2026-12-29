@@ -284,12 +284,13 @@
 
         <!-- TOPタブ -->
         <section id="view-top" class="tab-content">
-            <div class="bg-gradient-to-r from-chem-700 to-teal-700 rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-md">
-                <div class="max-w-2xl">
-                    <span class="px-3 py-1 bg-white/15 text-white border border-white/25 text-xs font-semibold rounded-full uppercase tracking-wider">高校化学ナビ</span>
-                    <h2 class="text-2xl sm:text-3xl font-extrabold mt-3 mb-2">すき間時間に、化学を少しずつ</h2>
-                    <p class="text-chem-50 text-sm leading-relaxed">ショート動画で要点を復習して、カードクイズで知識をチェックしよう。詳しく学びたい単元は各タブからどうぞ。</p>
-                </div>
+            <div class="bg-gradient-to-r from-chem-700 to-teal-700 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 text-white mb-5 shadow-md">
+                <h2 class="text-lg sm:text-xl font-extrabold mb-1">すき間時間に、化学を少しずつ</h2>
+                <p class="text-chem-50 text-xs sm:text-sm leading-relaxed">ショート動画で要点を復習して、カードクイズで知識をチェックしよう。詳しく学びたい単元は各タブからどうぞ。</p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl px-5 py-4 mb-8 shadow-sm">
+                <h3 class="text-sm font-bold text-slate-800 mb-2 flex items-center"><i class="fa-solid fa-clock-rotate-left text-chem-600 mr-2"></i>更新履歴</h3>
+                <ul id="update-history" class="space-y-1.5 text-xs sm:text-sm text-slate-600"></ul>
             </div>
             <div class="mb-8">
                 <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-solid fa-bolt text-amber-500 mr-2"></i>30秒で復習<span class="ml-2 text-xs font-medium text-slate-500">すき間時間にショート動画</span></h3>
@@ -427,6 +428,7 @@
             renderExamPrints();
             renderDrillsGrid();
             renderShortsStrip();
+            renderUpdateHistory();
             switchTab('top');
             renderMath();
         });
@@ -1481,6 +1483,17 @@
             const unit = UNITS_DATA.find(u => u.id === print.unit);
             if (unit) unit.files.push({ name: print.name, url: print.url, type: 'pdf', kind: 'lesson', hidden: false });
         });
+
+        // 更新履歴（新しい順に先頭へ追加。TOPには最新3件を表示）
+        const UPDATE_HISTORY_DATA = [
+            {"date":"2026-12-29","text":"TOPタブを追加し、ショート動画と化学カードクイズを掲載しました"},
+            {"date":"2026-12-29","text":"YouTubeチャンネル「高校化学ナビ・さぽーと」へのリンクを追加しました"},
+            {"date":"2026-12-29","text":"化学カードクイズに引き継ぎコードとホーム画面追加案内を追加しました"}
+        ];
+        function renderUpdateHistory() {
+            const el = document.getElementById('update-history');
+            if (el) el.innerHTML = UPDATE_HISTORY_DATA.slice(0, 3).map(u => `<li class="flex gap-3"><span class="shrink-0 font-semibold text-slate-400">${u.date}</span><span>${u.text}</span></li>`).join('');
+        }
 
         // ショート動画（公開済みのみ表示。限定公開は公開後に public:true へ）
         const SHORTS_DATA = [

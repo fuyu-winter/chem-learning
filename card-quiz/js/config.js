@@ -16,3 +16,9 @@ export const GUEST_STORAGE_KEY = "chem-card-quiz:guest:v1";
 // 発行済み引き継ぎコードの保存キー（再発行時に旧コードを失効させるため。
 // このブラウザにだけ保存し、サーバーにはコードのハッシュしか置かない）
 export const GUEST_TRANSFER_CODE_KEY = "chem-card-quiz:guest-transfer-code:v1";
+
+// 復元直後の保険用キー。コードは1回限りで消費されるため、サーバーから受け取った
+// payload をまずここへ保存し、ゲストデータへの反映が終わったら消す。
+// 反映に失敗しても、このブラウザに残った payload から再反映できる。
+export const GUEST_TRANSFER_RECOVERY_KEY =
+  "chem-card-quiz:guest-transfer-recovery:v1";

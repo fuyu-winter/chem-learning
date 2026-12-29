@@ -20,6 +20,7 @@ import {
   SCHOOL_DOMAIN_HINT,
   GUEST_STORAGE_KEY,
   GUEST_TRANSFER_CODE_KEY,
+  GUEST_TRANSFER_RECOVERY_KEY,
 } from "./config.js";
 
 export const RULES = {
@@ -349,6 +350,7 @@ class GuestStore {
   saveTransferInfo(code, expiresAt) {
     localStorage.setItem(
       GUEST_TRANSFER_CODE_KEY,
+  GUEST_TRANSFER_RECOVERY_KEY,
       JSON.stringify({ code, expiresAt }));
   }
 
@@ -374,17 +376,50 @@ class GuestStore {
     return { code: data.code, expiresAt: data.expires_at };
   }
 
-  // 復元データの取得だけ行う（上書きの確認後に applyRestoredGuestData）
-  async fetchTransferData(code) {
-    const { data, error } = await getSupabase().rpc(
-      "restore_guest_transfer_code", { p_code: code });
-    if (error) throw new Error(transferErrorMessage(error.message));
-    if (data?.error) throw new Error(transferErrorMessage(data.error));
-    return { payload: data.payload, expiresAt: data.expires_at };
+  clearTransferInfo() {
+    try { localStorage.removeItem(GUEST_TRANSFER_CODE_KEY); } catch { /* 無視 */ }
   }
 
-  applyRestoredGuestData(payload, code, expiresAt) {
-    this.data = {
+  // 復元の第1段階: 概要だけ取得する（コードは消費されない。
+  // 確認ダイアログでキャンセルしてもコードは有効なまま）
+  async peekTransferData(code) {
+    const { data, error } = await getSupabase().rpc(
+      "peek_guest_transfer_code", { p_code: code });
+    if (error) throw new Error(transferErrorMessage(error.message));
+    if (data?.error) throw new Error(transferErrorMessage(data.error));
+    return { summary: data.summary, expiresAt: data.expires_at };
+  }
+
+  // 復元の第2段階: 上書き確認の承認後に呼ぶ。サーバー側で検証→行削除→
+  // payload返却が原子的に行われ、コードは1回限りで無効になる。
+  // 受け取った payload は反映前に保険キーへ保存する（反映失敗時の再反映用）。
+  async consumeTransferData(code) {
+    const { data, error } = await getSupabase().rpc(
+      "consume_guest_transfer_code", { p_code: code });
+    if (error) throw new Error(transferErrorMessage(error.message));
+    if (data?.error) throw new Error(transferErrorMessage(data.error));
+    if (!data?.payload) {
+      throw new Error("復元データを受け取れませんでした。時間をおいてもう一度試してください。");
+    }
+    try {
+      localStorage.setItem(
+        GUEST_TRANSFER_RECOVERY_KEY, JSON.stringify(data.payload));
+    } catch { /* 保険保存に失敗しても、この場の反映は続行する */ }
+    return { payload: data.payload };
+  }
+
+  // 反映に失敗して保険キーに残った payload（あれば）
+  getTransferRecoveryData() {
+    try {
+      const raw = localStorage.getItem(GUEST_TRANSFER_RECOVERY_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  applyRestoredGuestData(payload) {
+    const restored = {
       ...defaultGuestData(),
       coins: payload.coins ?? RULES.initialCoins,
       protons: payload.protons ?? 0,
@@ -394,18 +429,28 @@ class GuestStore {
       packsOpened: payload.packsOpened ?? 0,
       createdAt: payload.createdAt || new Date().toISOString(),
     };
-    saveGuestData(this.data);
-    this.saveTransferInfo(code.trim().toUpperCase(), expiresAt);
+    // 保存と読み戻し確認が終わるまで this.data と保険キーは触らない
+    saveGuestData(restored);
+    const check = loadGuestData();
+    if (check.coins !== restored.coins ||
+        check.protons !== restored.protons ||
+        check.packsOpened !== restored.packsOpened) {
+      throw new Error("復元データの保存を確認できませんでした。");
+    }
+    this.data = restored;
+    // 使用済みコード・復元前の発行済みコード表示は残さない
+    this.clearTransferInfo();
+    try { localStorage.removeItem(GUEST_TRANSFER_RECOVERY_KEY); } catch { /* 無視 */ }
   }
 }
 
 function transferErrorMessage(message) {
   const m = String(message || "");
   if (m.includes("invalid transfer code")) {
-    return "コードが正しくありません。入力ミスがないか確認してください。";
+    return "コードが正しくないか、すでに使用されています。コードは1回限りです。入力ミスがないか確認してください。";
   }
   if (m.includes("transfer code expired")) {
-    return "このコードは有効期限（発行・復元から180日）が切れています。";
+    return "このコードは有効期限（発行から180日）が切れているか、すでに使用されています。";
   }
   if (m.includes("too many attempts")) {
     return "試行回数が多いため、しばらく待ってからもう一度試してください。";

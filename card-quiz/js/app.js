@@ -198,15 +198,17 @@ function renderHome() {
       ${isGuest ? `
       <button class="menu-button menu-transfer" data-go="transfer">
         <span class="menu-title">データ引き継ぎ</span>
-        <span class="menu-desc">コードを発行して、別の端末やブラウザでも続きから遊べます</span>
+        <span class="menu-desc">1回限りのコードを発行して、別の端末やブラウザでも続きから遊べます</span>
       </button>` : ""}
       ${!isGuest && state.profile?.role === "teacher" ? `
       <button class="menu-button menu-teacher" data-go="teacher">
         <span class="menu-title">先生用</span>
         <span class="menu-desc">生徒一覧・単元別集計・よく間違える問題</span>
       </button>` : ""}
-    </section>`;
+    </section>
+    ${installHintHtml()}`;
 
+  bindInstallHint();
   document.getElementById("login-btn")?.addEventListener("click", async () => {
     try { await signInWithGoogle(); }
     catch (e) { alert("ログインを開始できませんでした: " + e.message); }
@@ -1071,7 +1073,8 @@ function renderTransfer() {
       <div class="guest-note">
         ・コードをなくすと復旧できません。メモやスクリーンショットで控えてください。<br>
         ・コードを知られると、他人にあなたのデータを復元されてしまいます。人に教えないでください。<br>
-        ・コードの有効期限は発行・復元から180日です。期限を過ぎると使えなくなります。<br>
+        ・コードは<strong>1回限り</strong>です。復元に使うと、そのコードは無効になります。復元したあとは、新しいコードを手動で発行し直してください。<br>
+        ・コードの有効期限は発行から180日です（未使用のコードのみ）。期限を過ぎると使えなくなります。<br>
         ・保存されるのは発行した時点のデータです。進捗が進んだら再発行してください（古いコードは使えなくなります）。
       </div>
       ${info ? `
@@ -1090,7 +1093,15 @@ function renderTransfer() {
       <p class="transfer-lead">
         別の端末で発行したコードを入力すると、その時点のデータに戻ります。
         今このブラウザにあるゲストデータは上書きされます。
+        コードは1回限りで、復元が終わると使えなくなります
+        （確認画面でキャンセルした場合は、コードは有効なままです）。
       </p>
+      ${store.getTransferRecoveryData() ? `
+      <div class="guest-note">
+        前回の復元データがこのブラウザに残っています。
+        コードは使用済みですが、下のボタンでそのデータを再び反映できます。
+        <p><button class="primary-button" id="transfer-recovery">残っている復元データを反映する</button></p>
+      </div>` : ""}
       <div class="transfer-code-row">
         <input class="transfer-input" id="transfer-input" type="text"
           placeholder="MUGI-XXXX-XXXX-XXXX-XXXX" autocomplete="off"
@@ -1118,9 +1129,26 @@ function renderTransfer() {
     try {
       const issued = await store.issueTransferCode();
       transferMessage =
-        `コードを発行しました（有効期限: ${expiryText(issued.expiresAt)}）。必ず控えてください。`;
+        `コードを発行しました（有効期限: ${expiryText(issued.expiresAt)}、1回限り）。必ず控えてください。`;
     } catch (e) {
       transferMessage = e.message;
+    }
+    renderTransfer();
+  });
+
+  document.getElementById("transfer-recovery")?.addEventListener("click", async (ev) => {
+    const payload = store.getTransferRecoveryData();
+    if (!payload) { renderTransfer(); return; }
+    if (!confirm("残っている復元データで、今のゲストデータを上書きします。よろしいですか？")) return;
+    ev.target.disabled = true;
+    try {
+      store.applyRestoredGuestData(payload);
+      await refreshState();
+      transferMessage =
+        "データを復元しました。新しい引き継ぎコードを発行してね！";
+    } catch (e) {
+      transferMessage =
+        "反映に失敗しました。復元データはこのブラウザに残っているので、もう一度試してください。（" + e.message + "）";
     }
     renderTransfer();
   });
@@ -1132,23 +1160,37 @@ function renderTransfer() {
     ev.target.disabled = true;
     ev.target.textContent = "確認中…";
     try {
-      const { payload, expiresAt } = await store.fetchTransferData(code);
-      const kinds = Object.values(payload.ownedCards || {})
-        .filter((n) => n > 0).length;
+      // 第1段階: 概要だけ取得（消費しない）。キャンセルしてもコードは有効。
+      const { summary } = await store.peekTransferData(code);
       const ok = confirm(
-        `コードのデータ（コイン ${payload.coins} / プロトン ${payload.protons} / ` +
-        `カード ${kinds} 種）で、今のゲストデータを上書きします。よろしいですか？`);
+        `コードのデータ（コイン ${summary.coins} / プロトン ${summary.protons} / ` +
+        `カード ${summary.card_kinds} 種）で、今のゲストデータを上書きします。\n` +
+        `コードは1回限りで、復元すると使えなくなります。よろしいですか？`);
       if (!ok) {
-        errorEl.textContent = "復元をキャンセルしました。";
+        errorEl.textContent = "復元をキャンセルしました。コードはまだ使えます。";
         ev.target.disabled = false;
         ev.target.textContent = "復元する";
         return;
       }
-      store.applyRestoredGuestData(payload, code, expiresAt);
-      transferMessage = "";
+      // 第2段階: 承認後に初めて消費する。完了まで画面を閉じないよう案内する。
+      ev.target.textContent = "復元中…（画面を閉じないでください）";
+      const { payload } = await store.consumeTransferData(code);
+      try {
+        store.applyRestoredGuestData(payload);
+      } catch (e) {
+        // コードは消費済みだが payload は保険キーに残っている
+        await refreshState().catch(() => {});
+        transferMessage =
+          "コードは使用済みになりましたが、データの反映に失敗しました。" +
+          "復元データはこのブラウザに残っているので、「残っている復元データを反映する」からもう一度試してください。";
+        renderTransfer();
+        return;
+      }
       await refreshState();
-      alert("データを復元しました。");
-      navigate("home");
+      transferMessage =
+        "データを復元しました。使用したコードは無効になりました。" +
+        "新しい引き継ぎコードを発行してね！";
+      renderTransfer();
     } catch (e) {
       errorEl.textContent = e.message;
       ev.target.disabled = false;

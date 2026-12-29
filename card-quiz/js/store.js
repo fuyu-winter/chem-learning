@@ -341,7 +341,14 @@ class GuestStore {
   getTransferInfo() {
     try {
       const raw = localStorage.getItem(GUEST_TRANSFER_CODE_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const info = JSON.parse(raw);
+      if (!info || typeof info !== "object" ||
+          typeof info.code !== "string" || !info.code ||
+          typeof info.expiresAt !== "string" || !info.expiresAt) {
+        return null;
+      }
+      return { code: info.code, expiresAt: info.expiresAt };
     } catch {
       return null;
     }
@@ -350,7 +357,6 @@ class GuestStore {
   saveTransferInfo(code, expiresAt) {
     localStorage.setItem(
       GUEST_TRANSFER_CODE_KEY,
-  GUEST_TRANSFER_RECOVERY_KEY,
       JSON.stringify({ code, expiresAt }));
   }
 

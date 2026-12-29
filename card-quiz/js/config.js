@@ -12,3 +12,7 @@ export const SCHOOL_DOMAIN_HINT = "biblos.ac.jp";
 //         answerHistory: [{category, subject, unit, level, isCorrect, answeredAt}],
 //         packsOpened, createdAt }
 export const GUEST_STORAGE_KEY = "chem-card-quiz:guest:v1";
+
+// 発行済み引き継ぎコードの保存キー（再発行時に旧コードを失効させるため。
+// このブラウザにだけ保存し、サーバーにはコードのハッシュしか置かない）
+export const GUEST_TRANSFER_CODE_KEY = "chem-card-quiz:guest-transfer-code:v1";

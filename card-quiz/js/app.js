@@ -92,7 +92,8 @@ function renderHome() {
       ${isGuest ? `
         <div class="guest-note">
           ゲストのデータはこのブラウザだけに保存されます。
-          ブラウザのデータを消したり、別の端末で開いたりすると引き継げません。
+          別の端末へ移したり、ブラウザのデータを消したあとに戻したりするには、
+          下の「データ引き継ぎ」でコードを発行してメモしておいてください。
           学校アカウントでログインすると、進捗をサーバーに保存できます。
         </div>
         <p><button class="primary-button" id="login-btn">学校アカウントでログイン</button></p>
@@ -121,6 +122,11 @@ function renderHome() {
         <span class="menu-title">コレクション</span>
         <span class="menu-desc">集めたカードを見る（${ownedKinds()} / ${catalog.cards.length} 種）</span>
       </button>
+      ${isGuest ? `
+      <button class="menu-button menu-transfer" data-go="transfer">
+        <span class="menu-title">データ引き継ぎ</span>
+        <span class="menu-desc">コードを発行して、別の端末やブラウザでも続きから遊べます</span>
+      </button>` : ""}
       ${!isGuest && state.profile?.role === "teacher" ? `
       <button class="menu-button menu-teacher" data-go="teacher">
         <span class="menu-title">先生用</span>
@@ -968,6 +974,119 @@ async function renderTeacherStudent(userId) {
   document.getElementById("detail-back").addEventListener("click", renderTeacher);
 }
 
+// ---------- データ引き継ぎ（ゲストのみ） ----------
+let transferMessage = "";
+
+function expiryText(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function renderTransfer() {
+  if (store.mode !== "guest") { navigate("home"); return; }
+  const info = store.getTransferInfo();
+  appEl.innerHTML = `
+    <h2 class="screen-title">データ引き継ぎ</h2>
+    <section class="card-panel">
+      <p class="transfer-lead">
+        引き継ぎコードを発行すると、今のゲストデータ（コイン ${state.coins} /
+        プロトン ${state.protons} / カード ${ownedKinds()} 種）をサーバーに保存して、
+        別の端末やブラウザでも続きから遊べます。ログインは不要です。
+      </p>
+      <div class="guest-note">
+        ・コードをなくすと復旧できません。メモやスクリーンショットで控えてください。<br>
+        ・コードを知られると、他人にあなたのデータを復元されてしまいます。人に教えないでください。<br>
+        ・コードの有効期限は発行・復元から180日です。期限を過ぎると使えなくなります。<br>
+        ・保存されるのは発行した時点のデータです。進捗が進んだら再発行してください（古いコードは使えなくなります）。
+      </div>
+      ${info ? `
+      <p class="transfer-label">発行済みコード（有効期限: ${expiryText(info.expiresAt)}）</p>
+      <div class="transfer-code-row">
+        <code class="transfer-code" id="transfer-code">${escapeHtml(info.code)}</code>
+        <button class="ghost-button" id="transfer-copy">コピー</button>
+      </div>` : ""}
+      <p><button class="primary-button" id="transfer-issue">
+        ${info ? "最新のデータで再発行する" : "引き継ぎコードを発行する"}
+      </button></p>
+      ${transferMessage ? `<p class="transfer-message">${escapeHtml(transferMessage)}</p>` : ""}
+    </section>
+    <section class="card-panel">
+      <p class="transfer-label">コードでデータを復元する</p>
+      <p class="transfer-lead">
+        別の端末で発行したコードを入力すると、その時点のデータに戻ります。
+        今このブラウザにあるゲストデータは上書きされます。
+      </p>
+      <div class="transfer-code-row">
+        <input class="transfer-input" id="transfer-input" type="text"
+          placeholder="MUGI-XXXX-XXXX-XXXX-XXXX" autocomplete="off"
+          autocapitalize="characters" spellcheck="false">
+        <button class="primary-button" id="transfer-restore">復元する</button>
+      </div>
+      <p class="transfer-error" id="transfer-error"></p>
+    </section>
+    <p><button class="ghost-button" data-go="home">ホームに戻る</button></p>`;
+
+  document.getElementById("transfer-copy")?.addEventListener("click", async () => {
+    const code = document.getElementById("transfer-code").textContent;
+    try {
+      await navigator.clipboard.writeText(code);
+      transferMessage = "コードをコピーしました。";
+    } catch {
+      transferMessage = "コピーできませんでした。コードを長押し・選択してコピーしてください。";
+    }
+    renderTransfer();
+  });
+
+  document.getElementById("transfer-issue").addEventListener("click", async (ev) => {
+    ev.target.disabled = true;
+    ev.target.textContent = "発行中…";
+    try {
+      const issued = await store.issueTransferCode();
+      transferMessage =
+        `コードを発行しました（有効期限: ${expiryText(issued.expiresAt)}）。必ず控えてください。`;
+    } catch (e) {
+      transferMessage = e.message;
+    }
+    renderTransfer();
+  });
+
+  document.getElementById("transfer-restore").addEventListener("click", async (ev) => {
+    const code = document.getElementById("transfer-input").value.trim();
+    const errorEl = document.getElementById("transfer-error");
+    if (!code) { errorEl.textContent = "コードを入力してください。"; return; }
+    ev.target.disabled = true;
+    ev.target.textContent = "確認中…";
+    try {
+      const { payload, expiresAt } = await store.fetchTransferData(code);
+      const kinds = Object.values(payload.ownedCards || {})
+        .filter((n) => n > 0).length;
+      const ok = confirm(
+        `コードのデータ（コイン ${payload.coins} / プロトン ${payload.protons} / ` +
+        `カード ${kinds} 種）で、今のゲストデータを上書きします。よろしいですか？`);
+      if (!ok) {
+        errorEl.textContent = "復元をキャンセルしました。";
+        ev.target.disabled = false;
+        ev.target.textContent = "復元する";
+        return;
+      }
+      store.applyRestoredGuestData(payload, code, expiresAt);
+      transferMessage = "";
+      await refreshState();
+      alert("データを復元しました。");
+      navigate("home");
+    } catch (e) {
+      errorEl.textContent = e.message;
+      ev.target.disabled = false;
+      ev.target.textContent = "復元する";
+    }
+  });
+
+  appEl.querySelectorAll("[data-go]").forEach((btn) =>
+    btn.addEventListener("click", () => navigate(btn.dataset.go)));
+}
+
 // ---------- 遷移 ----------
 const SCREENS = {
   home: renderHome,
@@ -977,6 +1096,7 @@ const SCREENS = {
   "knowledge-exam": () => renderKnowledge("exam"),
   gacha: () => renderGacha(),
   collection: renderCollection,
+  transfer: renderTransfer,
   teacher: renderTeacher,
 };
 

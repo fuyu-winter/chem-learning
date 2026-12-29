@@ -19,6 +19,7 @@ import {
   SUPABASE_PUBLISHABLE_KEY,
   SCHOOL_DOMAIN_HINT,
   GUEST_STORAGE_KEY,
+  GUEST_TRANSFER_CODE_KEY,
 } from "./config.js";
 
 export const RULES = {
@@ -332,6 +333,88 @@ class GuestStore {
     this.data.answerHistory.push({ ...entry, answeredAt: new Date().toISOString() });
     saveGuestData(this.data);
   }
+
+  // --- データ引き継ぎコード（ゲストのみ） ---
+  // サーバーには検証済みデータとコードのハッシュだけを保存する。
+  // 発行済みコードはこのブラウザに保持し、再発行時に旧コードを失効させる。
+  getTransferInfo() {
+    try {
+      const raw = localStorage.getItem(GUEST_TRANSFER_CODE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  saveTransferInfo(code, expiresAt) {
+    localStorage.setItem(
+      GUEST_TRANSFER_CODE_KEY,
+      JSON.stringify({ code, expiresAt }));
+  }
+
+  async issueTransferCode() {
+    const previous = this.getTransferInfo()?.code || null;
+    const { data, error } = await getSupabase().rpc(
+      "issue_guest_transfer_code",
+      {
+        p_payload: {
+          version: 1,
+          coins: this.data.coins,
+          protons: this.data.protons,
+          ownedCards: this.data.ownedCards,
+          correctKnowledgeIds: this.data.correctKnowledgeIds || [],
+          answerHistory: this.data.answerHistory,
+          packsOpened: this.data.packsOpened,
+          createdAt: this.data.createdAt,
+        },
+        p_previous_code: previous,
+      });
+    if (error) throw new Error(transferErrorMessage(error.message));
+    this.saveTransferInfo(data.code, data.expires_at);
+    return { code: data.code, expiresAt: data.expires_at };
+  }
+
+  // 復元データの取得だけ行う（上書きの確認後に applyRestoredGuestData）
+  async fetchTransferData(code) {
+    const { data, error } = await getSupabase().rpc(
+      "restore_guest_transfer_code", { p_code: code });
+    if (error) throw new Error(transferErrorMessage(error.message));
+    if (data?.error) throw new Error(transferErrorMessage(data.error));
+    return { payload: data.payload, expiresAt: data.expires_at };
+  }
+
+  applyRestoredGuestData(payload, code, expiresAt) {
+    this.data = {
+      ...defaultGuestData(),
+      coins: payload.coins ?? RULES.initialCoins,
+      protons: payload.protons ?? 0,
+      ownedCards: payload.ownedCards || {},
+      correctKnowledgeIds: payload.correctKnowledgeIds || [],
+      answerHistory: payload.answerHistory || [],
+      packsOpened: payload.packsOpened ?? 0,
+      createdAt: payload.createdAt || new Date().toISOString(),
+    };
+    saveGuestData(this.data);
+    this.saveTransferInfo(code.trim().toUpperCase(), expiresAt);
+  }
+}
+
+function transferErrorMessage(message) {
+  const m = String(message || "");
+  if (m.includes("invalid transfer code")) {
+    return "コードが正しくありません。入力ミスがないか確認してください。";
+  }
+  if (m.includes("transfer code expired")) {
+    return "このコードは有効期限（発行・復元から180日）が切れています。";
+  }
+  if (m.includes("too many attempts")) {
+    return "試行回数が多いため、しばらく待ってからもう一度試してください。";
+  }
+  if (m.includes("out of range") || m.includes("too large") ||
+      m.includes("invalid")) {
+    return "データの内容が上限を超えているため、コードを発行できませんでした。";
+  }
+  return "通信に失敗しました。時間をおいてもう一度試してください。（" + m + "）";
 }
 
 // ---------- ログイン（Supabase） ----------

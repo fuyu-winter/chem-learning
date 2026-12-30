@@ -13,6 +13,7 @@ import {
   clearGuestData,
   getSupabase,
 } from "./store.js";
+import { SHOW_SCHOOL_LOGIN } from "./config.js";
 
 const appEl = document.getElementById("app");
 const balancesEl = document.getElementById("balances");
@@ -167,9 +168,9 @@ function renderHome() {
           ゲストのデータはこのブラウザだけに保存されます。
           別の端末へ移したり、ブラウザのデータを消したあとに戻したりするには、
           下の「データ引き継ぎ」でコードを発行してメモしておいてください。
-          学校アカウントでログインすると、進捗をサーバーに保存できます。
+          ${SHOW_SCHOOL_LOGIN ? "学校アカウントでログインすると、進捗をサーバーに保存できます。" : ""}
         </div>
-        <p><button class="primary-button" id="login-btn">学校アカウントでログイン</button></p>
+        ${SHOW_SCHOOL_LOGIN ? `<p><button class="primary-button" id="login-btn">学校アカウントでログイン</button></p>` : ""}
       ` : `
         <p><button class="ghost-button" id="logout-btn">ログアウト</button></p>
       `}

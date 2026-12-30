@@ -7,6 +7,14 @@ export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xjimE3R-3zvdS_NhpEbPUA_Z
 // 一般公開時は null にするとヒントを外せる。
 export const SCHOOL_DOMAIN_HINT = "biblos.ac.jp";
 
+// 公開版で学校アカウント用ログイン入口（ボタン＋誘導文言）を表示するか。
+// 2026-12-31 Fu決定: 将来学内用と学外用を分けて開発するため、公開版では
+// ログイン入口を非表示にし、ゲスト＋引き継ぎコードで遊ぶ形にする。
+// ログイン機能・認証・データ自体は残すので、すでにログイン済みの端末では
+// ログイン状態・先生用ダッシュボード・ログアウトがそのまま使える。
+// 入口を戻すときは true にする（学内用を分けるときは学内用だけ true）。
+export const SHOW_SCHOOL_LOGIN = false;
+
 // ゲストデータの localStorage キー
 // 形式: { version, coins, protons, ownedCards: {cardId: copies},
 //         answerHistory: [{category, subject, unit, level, isCorrect, answeredAt}],

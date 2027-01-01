@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 生成ファイル: 公開用 / 2027/01/01 11:08:06 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
+<!-- 生成ファイル: 公開用 / 2027/01/01 11:32:24 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -308,10 +308,18 @@
                 <div id="shorts-strip" class="flex gap-3 overflow-x-auto pb-2"></div>
             </div>
             <div class="mb-8">
+                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-solid fa-clapperboard text-pink-500 mr-2"></i>1分で解説！<span class="ml-2 text-xs font-medium text-slate-500">コミカル紹介・縦長</span></h3>
+                <div id="comic-shorts-strip" class="flex gap-3 overflow-x-auto pb-2"></div>
+            </div>
+            <div class="mb-8">
                 <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-brands fa-x-twitter text-slate-900 mr-2"></i>Xの最新投稿<span class="ml-2 text-xs font-medium text-slate-500">むぎ｜高校化学ナビ・さぽーと</span></h3>
                 <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden max-w-xl">
-                    <a class="twitter-timeline" data-lang="ja" data-height="600" data-chrome="noheader nofooter noborders" href="https://twitter.com/chem_navi_mugi?ref_src=twsrc%5Etfw">むぎ｜高校化学ナビ・さぽーとの投稿</a>
+                    <a class="twitter-timeline" data-lang="ja" data-height="600" data-chrome="noheader nofooter noborders" data-dnt="true" href="https://twitter.com/chem_navi_mugi">むぎ｜高校化学ナビ・さぽーとの投稿</a>
                     <script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
+                    <div class="px-5 py-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                        <p class="text-xs text-slate-500 leading-relaxed">投稿が表示されないときは、Xで直接見てね。</p>
+                        <a href="https://x.com/chem_navi_mugi" target="_blank" rel="noopener noreferrer" class="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-slate-900 text-white text-xs font-bold hover:bg-slate-700 transition-colors"><i class="fa-brands fa-x-twitter"></i>@chem_navi_mugi</a>
+                    </div>
                 </div>
             </div>
         </section>
@@ -798,7 +806,9 @@
 
         // ホーム・階層へのナビゲーション
         function navigateTo(target) {
-            if (target === 'home' || target === 'category') {
+            if (target === 'home') {
+                switchTab('top');
+            } else if (target === 'category') {
                 switchTab(currentState.currentTab);
             }
         }
@@ -1538,6 +1548,10 @@
         const UPDATE_HISTORY_DATA = [
           {
             "date": "2027-01-01",
+            "text": "TOPに「1分で解説！」縦長動画を追加しました"
+          },
+          {
+            "date": "2027-01-01",
             "text": "化学カードクイズに知識問題13問を追加しました"
           },
           {
@@ -1598,28 +1612,45 @@
             "label": "物質量①",
             "title": "molがわからない人へ",
             "id": "dI5g8p0JsjE",
-            "public": true
+            "public": true,
+            "kind": "short",
+            "seq": 1
           },
           {
             "lessonKey": "mol-2",
             "label": "物質量②",
             "title": "モル質量の求め方",
             "id": "ZeHvAzsdlRo",
-            "public": true
+            "public": true,
+            "kind": "short",
+            "seq": 2
           },
           {
             "lessonKey": "mol-2",
             "label": "物質量②",
             "title": "分子量の求め方｜水H₂Oが18になる理由",
             "id": "d579zDUSD9A",
-            "public": true
+            "public": true,
+            "kind": "short",
+            "seq": 3
           },
           {
             "lessonKey": "mol-3",
             "label": "物質量③",
             "title": "気体3molは何L？",
             "id": "Y5p_1PKeFDM",
-            "public": true
+            "public": true,
+            "kind": "short",
+            "seq": 4
+          },
+          {
+            "lessonKey": "mol-1",
+            "label": "コミカル①",
+            "title": "原子量とモルを1分で理解！",
+            "id": "p9beglZp0QA",
+            "public": true,
+            "kind": "comic",
+            "seq": 1
           }
         ];
         function shortCardHtml(sh, small) {
@@ -1635,12 +1666,14 @@
         }
         function renderShortsStrip() {
             const el = document.getElementById('shorts-strip');
-            if (el) el.innerHTML = SHORTS_DATA.filter(sh => sh.public).map(sh => shortCardHtml(sh, false)).join('');
+            if (el) el.innerHTML = SHORTS_DATA.filter(sh => sh.public && sh.kind !== 'comic').sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0)).map(sh => shortCardHtml(sh, false)).join('');
+            const comicEl = document.getElementById('comic-shorts-strip');
+            if (comicEl) comicEl.innerHTML = SHORTS_DATA.filter(sh => sh.public && sh.kind === 'comic').sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0)).map(sh => shortCardHtml(sh, false)).join('');
         }
         function renderRelatedShorts(lessonKey) {
             const el = document.getElementById('detailRelatedShorts');
             if (!el) return;
-            const list = SHORTS_DATA.filter(sh => sh.public && sh.lessonKey === lessonKey);
+            const list = SHORTS_DATA.filter(sh => sh.public && sh.kind !== 'comic' && sh.lessonKey === lessonKey);
             el.classList.toggle('hidden', !list.length);
             el.innerHTML = list.length ? `<p class="text-xs font-bold text-slate-500 mb-2"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i>この単元のショート動画</p><div class="flex md:grid md:grid-cols-2 gap-3 overflow-x-auto pb-1">${list.map(sh => shortCardHtml(sh, true)).join('')}</div>` : '';
         }

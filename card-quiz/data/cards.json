@@ -1596,10 +1596,10 @@
       "description": "ハロゲン、酸素・硫黄、窒素・リンなどの性質と製法（3章1〜2節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 46,
+      "knowledgeCount": 48,
       "knowledgeCounts": {
-        "basic": 26,
-        "exam": 20
+        "basic": 27,
+        "exam": 21
       }
     },
     {
@@ -1609,10 +1609,10 @@
       "description": "炎色反応、沈殿・錯イオンの色、金属イオンの分離（3章3〜4節）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 45,
+      "knowledgeCount": 51,
       "knowledgeCounts": {
         "basic": 21,
-        "exam": 24
+        "exam": 30
       }
     },
     {
@@ -1648,10 +1648,10 @@
       "description": "糖類・タンパク質、合成繊維・プラスチック（5章）",
       "calcAvailable": false,
       "knowledgeAvailable": true,
-      "knowledgeCount": 41,
+      "knowledgeCount": 46,
       "knowledgeCounts": {
         "basic": 21,
-        "exam": 20
+        "exam": 25
       }
     }
   ],

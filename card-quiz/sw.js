@@ -8,7 +8,7 @@
 // - 画像（カードイラスト・アイコン）と公開ライブラリ/フォントは
 //   cache-first + 裏側更新（stale-while-revalidate）。
 // 更新手順: アプリを更新したら CACHE_VERSION を上げること。
-const CACHE_VERSION = "chem-card-quiz-pwa-v4-20261231";
+const CACHE_VERSION = "chem-card-quiz-pwa-v5-20270101";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

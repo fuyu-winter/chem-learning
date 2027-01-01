@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 生成ファイル: 公開用 / 2027/01/01 18:03:21 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
+<!-- 生成ファイル: 公開用 / 2027/01/01 18:20:30 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -990,7 +990,7 @@
                     : '<i class="fa-solid fa-file-pdf text-chem-600 mr-2 text-lg"></i> 配布資料・演習';
             }
             const filesContainer = document.getElementById('detailFiles');
-            const visibleFiles = (unit.files || []).filter(file => !file.hidden);
+            const visibleFiles = (unit.files || []).filter(file => !file.hidden && !file.hideInUnit);
             const fileCardHtml = (file) => {
                 const isPdf = isPdfFile(file);
                 const iconClass = isPdf ? 'fa-file-pdf' : 'fa-clapperboard';
@@ -1208,6 +1208,27 @@
                 "url": "https://fuyu-winter.github.io/chem-learning/practice/molpractice-10.pdf",
                 "type": "pdf",
                 "hidden": false
+              },
+              {
+                "name": "02_モル計算攻略ワークシート.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/basic2-mol-worksheet.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "02_濃度計算集中トレーニング.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/basic2-concentration-training.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "02_化学反応式と計算_演習問題.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-2/basic2-reaction-equation-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
               }
             ],
             "checklist": [
@@ -1233,7 +1254,29 @@
               "<strong>周期表:</strong> 縦の列を「族」（同族元素は性質が類似）、横の行を「周期」と呼ぶ。",
               "<strong>化学結合:</strong> イオン結合（金属＋非金属）、共有結合（非金属＋非金属）、金属結合（自由電子による）の3種類を押さえよう。"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "01_物質の構成_授業プリント.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-1/basic1-lesson-print.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "01_周期表暗記チェックシート.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-1/basic1-periodic-table-check.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "01_章末確認演習問題＆解答.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-1/basic1-chapter-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "原子番号と質量数の違いを説明できる",
               "最外殻電子と価電子の違いがわかる",
@@ -1281,7 +1324,22 @@
               "<strong>$\\text{pH}$（水素イオン濃度指数）:</strong> $[\\ce{H+}] = 1.0 \\times 10^{-7}\\text{ mol/L}$ のとき $\\text{pH} = 7$（中性）。$\\text{pH} < 7$ で酸性、$\\text{pH} > 7$ で塩基性。",
               "<strong>中和の公式:</strong> $a \\cdot c \\cdot v = b \\cdot c' \\cdot v'$ （酸の価数 $\\times$ 濃度 $\\times$ 体積 $=$ 塩基の価数 $\\times$ 濃度 $\\times$ 体積）"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "03_酸と塩基・中和滴定まとめ.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/basic3-acid-base-summary.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "03_中和計算ステップアップ演習.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-3/basic3-neutralization-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "代表的な強酸・弱酸・強塩基・弱塩基を言える",
               "pHの計算（10の乗数から求める）ができる",
@@ -1305,7 +1363,22 @@
               "<strong>イオン化傾向:</strong> $\\ce{K} > \\ce{Ca} > \\ce{Na} > \\ce{Mg} > \\ce{Al} > \\ce{Zn} > \\ce{Fe} > \\ce{Ni} > \\ce{Sn} > \\ce{Pb} > (\\ce{H2}) > \\ce{Cu} > \\ce{Hg} > \\ce{Ag} > \\ce{Pt} > \\ce{Au}$（貸そうかな町...）",
               "<strong>電池:</strong> イオン化傾向が大きい金属が「負極（酸化）」、小さい金属が「正極（還元）」となる。"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "04_酸化還元と半反応式作成プリント.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-4/basic4-redox-half-reaction.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "04_電池・電気分解の演習問題.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/basic-4/basic4-battery-electrolysis-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "化合物中の各原子の酸化数を求めることができる",
               "半反応式から酸化還元反応式を組み立てられる",
@@ -1329,7 +1402,22 @@
               "<strong>ドルトンの分圧の法則:</strong> 全圧 $P = P_A + P_B$、分圧 $P_A = P \\times (\\text{モル分率})$",
               "<strong>沸点上昇・凝固点降下:</strong> \\Delta T = K \\cdot m$ （質量モル濃度 $m$ に比例）"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "01_気体の状態方程式演習.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-1/adv1-gas-equation-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "01_蒸気圧と状態変化の解法演習.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-1/adv1-vapor-pressure-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "状態方程式を用いて気体の分子量を算出できる",
               "飽和蒸気圧と液化の条件をグラフから読み取れる",
@@ -1353,7 +1441,22 @@
               "<strong>ルシャトリエの原理:</strong> 平衡状態にある系に変化を加えると、その変化を和らげる向きに平衡が移動する。",
               "<strong>濃度平衡定数 $K$:</strong> $a\\ce{A} + b\\ce{B} \\rightleftharpoons c\\ce{C} + d\\ce{D}$ のとき $K = \\frac{[\\ce{C}]^c [\\ce{D}]^d}{[\\ce{A}]^a [\\ce{B}]^b}$"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "02_ヘスの法則・エンタルピー変化の計算.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-2/adv2-hess-law-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "02_化学平衡の移動演習.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-2/adv2-equilibrium-shift-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "結合エネルギーや生成エンタルピーからエンタルピー変化を求められる",
               "温度・圧力・濃度変化に伴う平衡移動の向きを判断できる"
@@ -1376,7 +1479,22 @@
               "<strong>沈殿反応:</strong> $\\ce{Ag+}$（$\\ce{Cl-}$ で白色）、$\\ce{Ba^{2+}}$（$\\ce{SO4^{2-}}$ で白色）、$\\ce{Cu^{2+}}$（$\\ce{S^{2-}}$ で黒色）などを徹底網羅。",
               "<strong>錯イオン:</strong> アンモニア水や水酸化ナトリウム過剰で溶ける金属イオン（$\\ce{Zn^{2+}}, \\ce{Al^{3+}}, \\ce{Sn^{2+}}, \\ce{Pb^{2+}}, \\ce{Cu^{2+}}, \\ce{Ag+}$）"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "03_無機化学_金属沈殿反応一覧表.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-3/adv3-metal-precipitation-table.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "03_気体の発生と性質まとめ.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-3/adv3-gas-properties-summary.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "主要な気体の発生反応式（濃硝酸、希硝酸、接触法等）が書ける",
               "金属イオンの分離操作フローチャートを解くことができる"
@@ -1399,7 +1517,22 @@
               "<strong>構造異性体・シス/トランス異性体・鏡像異性体:</strong> 不飽和度や不斉炭素原子の有無に着目する。",
               "<strong>芳香族の反応:</strong> ニトロ化、スルホン化、カルボン酸の副生成、フェノールの呈色（$\\ce{FeCl3}$ で紫）。"
             ],
-            "files": [],
+            "files": [
+              {
+                "name": "04_有機化学_官能基と構造決定フロー.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-4/adv4-functional-group-flow.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              },
+              {
+                "name": "04_構造決定特訓演習問題集.pdf",
+                "url": "https://fuyu-winter.github.io/chem-learning/materials/adv-4/adv4-structure-determination-exercises.pdf",
+                "type": "pdf",
+                "hidden": false,
+                "hideInUnit": true
+              }
+            ],
             "checklist": [
               "分子式から異性体を漏れなく書き出すことができる",
               "銀鏡反応・フェーリング反応陽性の官能基（アルデヒド基）を理解している",

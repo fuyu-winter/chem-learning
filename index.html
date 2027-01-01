@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 生成ファイル: 公開用 / 2027/01/01 11:32:24 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
+<!-- 生成ファイル: 公開用 / 2027/01/01 14:14:37 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -308,8 +308,8 @@
                 <div id="shorts-strip" class="flex gap-3 overflow-x-auto pb-2"></div>
             </div>
             <div class="mb-8">
-                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-solid fa-clapperboard text-pink-500 mr-2"></i>1分で解説！<span class="ml-2 text-xs font-medium text-slate-500">コミカル紹介・縦長</span></h3>
-                <div id="comic-shorts-strip" class="flex gap-3 overflow-x-auto pb-2"></div>
+                <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-solid fa-clapperboard text-pink-500 mr-2"></i>1分で解説！<span class="ml-2 text-xs font-medium text-slate-500">コミカル紹介・横長</span></h3>
+                <div id="comic-strip" class="flex gap-3 overflow-x-auto pb-2"></div>
             </div>
             <div class="mb-8">
                 <h3 class="text-base font-bold text-slate-800 mb-3 flex items-center"><i class="fa-brands fa-x-twitter text-slate-900 mr-2"></i>Xの最新投稿<span class="ml-2 text-xs font-medium text-slate-500">むぎ｜高校化学ナビ・さぽーと</span></h3>
@@ -1548,7 +1548,7 @@
         const UPDATE_HISTORY_DATA = [
           {
             "date": "2027-01-01",
-            "text": "TOPに「1分で解説！」縦長動画を追加しました"
+            "text": "TOPに「1分で解説！」動画を追加しました"
           },
           {
             "date": "2027-01-01",
@@ -1667,8 +1667,19 @@
         function renderShortsStrip() {
             const el = document.getElementById('shorts-strip');
             if (el) el.innerHTML = SHORTS_DATA.filter(sh => sh.public && sh.kind !== 'comic').sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0)).map(sh => shortCardHtml(sh, false)).join('');
-            const comicEl = document.getElementById('comic-shorts-strip');
-            if (comicEl) comicEl.innerHTML = SHORTS_DATA.filter(sh => sh.public && sh.kind === 'comic').sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0)).map(sh => shortCardHtml(sh, false)).join('');
+            const comicEl = document.getElementById('comic-strip');
+            if (comicEl) comicEl.innerHTML = VIDEO_LESSONS_DATA.filter(v => v.comicUrl && v.comicPublic).slice().reverse().map(v => {
+                const id = v.comicUrl.split('/').pop();
+                const label = v.title.split(' ')[0];
+                return `<a href="${v.comicUrl}" target="_blank" rel="noopener noreferrer" class="w-56 sm:w-64 shrink-0 group">
+                    <div class="aspect-video rounded-xl overflow-hidden bg-slate-900 relative shadow-sm">
+                        <img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="1分で解説！${label}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                        <span class="absolute inset-0 flex items-center justify-center"><span class="w-10 h-10 rounded-full bg-black/55 text-white flex items-center justify-center"><i class="fa-solid fa-play text-xs"></i></span></span>
+                        <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold">${label}</span>
+                    </div>
+                    <p class="mt-1.5 text-[11px] font-semibold text-slate-700 leading-snug">1分で解説！${v.title}</p>
+                </a>`;
+            }).join('');
         }
         function renderRelatedShorts(lessonKey) {
             const el = document.getElementById('detailRelatedShorts');

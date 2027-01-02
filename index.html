@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 生成ファイル: 公開用 / 2027/01/02 08:16:04 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
+<!-- 生成ファイル: 公開用 / 2027/01/02 09:34:03 JST / source.html から build.mjs で生成。直接編集しないこと。 -->
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
@@ -870,9 +870,16 @@
         function createUnitCardHtml(unit) {
             const completedCount = getCompletedChecklistCount(unit.id);
             const totalCount = unit.checklist ? unit.checklist.length : 0;
+            const isInternal = 'public' === 'internal';
+            const hasVideo = VIDEO_LESSONS_DATA.some(v => v.unit === unit.id && v.videoUrl);
+            const hasPrint = VIDEO_LESSONS_DATA.some(v => v.unit === unit.id && v.printUrl);
+            const statusLabel = hasVideo ? '動画・プリントあり' : (hasPrint ? 'プリントのみ' : '準備中');
+            const statusClass = hasVideo ? 'bg-pink-50 text-pink-700 border-pink-200' : (hasPrint ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-slate-100 text-slate-500 border-slate-300');
+            const openable = isInternal || hasVideo || hasPrint;
 
             return `
-                <div onclick="openUnitDetail('${unit.id}')" class="bg-white border border-slate-200/90 rounded-2xl p-6 card-hover cursor-pointer flex flex-col justify-between relative overflow-hidden group">
+                <div ${openable ? `onclick="openUnitDetail('${unit.id}')"` : ''} class="bg-white border border-slate-200/90 rounded-2xl p-6 ${openable ? 'card-hover cursor-pointer' : 'opacity-55 grayscale-[0.6] cursor-default'} flex flex-col justify-between relative overflow-hidden group">
+                    <span class="absolute top-3 right-3 ${statusClass} border text-[11px] font-bold px-2.5 py-0.5 rounded-full z-[2]">${statusLabel}</span>
                     <div class="absolute top-0 left-0 w-1.5 h-full bg-${unit.color}-500"></div>
                     <div>
                         <div class="flex items-center justify-between mb-3">
@@ -894,7 +901,7 @@
                             <span>理解度: <strong class="text-slate-800">${completedCount}/${totalCount}</strong></span>
                         </div>
                         <span class="font-bold text-${unit.color}-600 group-hover:translate-x-1 transition-transform flex items-center">
-                            学習を始める <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i>
+                            ${openable ? '学習を始める <i class="fa-solid fa-chevron-right text-[10px] ml-1"></i>' : '動画準備中'}
                         </span>
                     </div>
                 </div>
